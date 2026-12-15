@@ -175,34 +175,54 @@ export async function probeSystemStatus() {
   };
 }
 
-export function fetchSummary(day) {
-  const q = day ? `?day=${encodeURIComponent(day)}` : "";
-  return getJSON(`/api/summary${q}`);
+function withDevice(params, deviceId) {
+  if (deviceId) params.set("device", deviceId);
+  return params;
 }
 
-export function fetchCounts(day) {
-  const q = day ? `?day=${encodeURIComponent(day)}` : "";
-  return getJSON(`/api/counts${q}`);
+export function fetchDevices() {
+  return getJSON("/api/devices");
 }
 
-export function fetchCombos(day, top = 20) {
+export function fetchSummary(day, deviceId) {
+  const params = new URLSearchParams();
+  if (day) params.set("day", day);
+  withDevice(params, deviceId);
+  const q = params.toString();
+  return getJSON(`/api/summary${q ? `?${q}` : ""}`);
+}
+
+export function fetchCounts(day, deviceId) {
+  const params = new URLSearchParams();
+  if (day) params.set("day", day);
+  withDevice(params, deviceId);
+  const q = params.toString();
+  return getJSON(`/api/counts${q ? `?${q}` : ""}`);
+}
+
+export function fetchCombos(day, top = 20, deviceId) {
   const params = new URLSearchParams();
   if (day) params.set("day", day);
   if (top) params.set("top", String(top));
+  withDevice(params, deviceId);
   const q = params.toString();
   return getJSON(`/api/combos${q ? `?${q}` : ""}`);
 }
 
-export function fetchHistory(from, to) {
-  return getJSON(
-    `/api/history?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
-  );
+export function fetchHistory(from, to, deviceId) {
+  const params = new URLSearchParams();
+  params.set("from", from);
+  params.set("to", to);
+  withDevice(params, deviceId);
+  return getJSON(`/api/history?${params}`);
 }
 
-export function fetchKeyHistory(keyCode, from, to) {
-  return getJSON(
-    `/api/key/${keyCode}/history?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
-  );
+export function fetchKeyHistory(keyCode, from, to, deviceId) {
+  const params = new URLSearchParams();
+  params.set("from", from);
+  params.set("to", to);
+  withDevice(params, deviceId);
+  return getJSON(`/api/key/${keyCode}/history?${params}`);
 }
 
 async function postAuth(path, body) {
