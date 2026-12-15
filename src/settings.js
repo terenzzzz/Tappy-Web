@@ -1,13 +1,28 @@
 const API_KEY_KEY = "tappy.apiKey";
 const TOKEN_KEY = "tappy.token";
 const USERNAME_KEY = "tappy.username";
+const DEVICE_KEY = "tappy.deviceId";
 
 export function loadSettings() {
   return {
     apiKey: localStorage.getItem(API_KEY_KEY) || "",
     token: localStorage.getItem(TOKEN_KEY) || "",
-    username: localStorage.getItem(USERNAME_KEY) || ""
+    username: localStorage.getItem(USERNAME_KEY) || "",
+    deviceId: localStorage.getItem(DEVICE_KEY) || ""
   };
+}
+
+export function loadSelectedDeviceId() {
+  return localStorage.getItem(DEVICE_KEY) || "";
+}
+
+export function saveSelectedDeviceId(deviceId) {
+  const value = String(deviceId || "").trim();
+  if (!value) {
+    localStorage.removeItem(DEVICE_KEY);
+    return;
+  }
+  localStorage.setItem(DEVICE_KEY, value);
 }
 
 export function saveSettings(settings) {
@@ -27,4 +42,5 @@ export function logout() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USERNAME_KEY);
   localStorage.removeItem(API_KEY_KEY);
+  localStorage.removeItem(DEVICE_KEY);
 }

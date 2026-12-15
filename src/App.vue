@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   fetchCombos,
   fetchCounts,
+  fetchDevices,
   fetchHistory,
   fetchKeyHistory,
   fetchStatus,
@@ -12,7 +13,13 @@ import {
   probeSystemStatus,
   todayISO
 } from "./api.js";
-import { isLoggedIn, loadSettings, logout } from "./settings.js";
+import {
+  isLoggedIn,
+  loadSelectedDeviceId,
+  loadSettings,
+  logout,
+  saveSelectedDeviceId
+} from "./settings.js";
 import ComboList from "./components/ComboList.vue";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
@@ -37,6 +44,17 @@ const settingsOpen = ref(false);
 const settingsTick = ref(0);
 const authTick = ref(0);
 const navScrolled = ref(false);
+const devices = ref([]);
+const deviceTotals = ref([]);
+const selectedDevice = ref(loadSelectedDeviceId());
+
+const DEVICE_SHARE_COLORS = [
+  "var(--accent)",
+  "color-mix(in srgb, var(--accent) 58%, #1d1d1f)",
+  "color-mix(in srgb, var(--accent) 42%, #86868b)",
+  "color-mix(in srgb, var(--accent) 70%, #ffffff)",
+  "color-mix(in srgb, var(--accent) 35%, #5ac8fa)"
+];
 
 const healthLabel = computed(() => {
   switch (healthTone.value) {
@@ -86,6 +104,83 @@ const dayDisplay = computed(() => {
 });
 const dateInputRef = ref(null);
 
+function deviceLabel(device) {
+  if (!device) return "全部设备";
+  const name = (device.deviceName || "").trim();
+  const platform = (device.platform || "").trim();
+  if (name && platform) return `${name} · ${platform}`;
+  if (name) return name;
+  if (platform) return `${device.deviceId} · ${platform}`;
+  return device.deviceId;
+}
+
+const selectedDeviceMeta = computed(() =>
+  devices.value.find((d) => d.deviceId === selectedDevice.value) || null
+);
+
+const heroCountLabel = computed(() => {
+  if (!selectedDevice.value) return "全部设备 · 按键次数";
+  return `${deviceLabel(selectedDeviceMeta.value || { deviceId: selectedDevice.value })} · 按键次数`;
+});
+
+const showDeviceFilter = computed(() => devices.value.length > 0);
+
+function shortDeviceName(device) {
+  if (!device) return "设备";
+  const name = (device.deviceName || "").trim();
+  if (name) return name;
+  const platform = (device.platform || "").trim();
+  if (platform) return platform;
+  if (device.deviceId === "default") return "未标注";
+  return device.deviceId.length > 12
+    ? `${device.deviceId.slice(0, 10)}…`
+    : device.deviceId;
+}
+
+const deviceShareSegments = computed(() => {
+  const rows = deviceTotals.value
+    .map((row, index) => {
+      const meta =
+        devices.value.find((d) => d.deviceId === row.deviceId) || {
+          deviceId: row.deviceId
+        };
+      return {
+        deviceId: row.deviceId,
+        name: shortDeviceName(meta),
+        total: Number(row.total) || 0,
+        color: DEVICE_SHARE_COLORS[index % DEVICE_SHARE_COLORS.length]
+      };
+    })
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.total - a.total);
+
+  const all = rows.reduce((sum, row) => sum + row.total, 0);
+  if (all <= 0) return [];
+
+  return rows.map((row, index) => ({
+    ...row,
+    color: DEVICE_SHARE_COLORS[index % DEVICE_SHARE_COLORS.length],
+    share: row.total / all,
+    percent: Math.round((row.total / all) * 100)
+  }));
+});
+
+const showDeviceShare = computed(
+  () => !selectedDevice.value && deviceShareSegments.value.length > 1
+);
+
+function onDeviceChange(e) {
+  const value = String(e.target.value || "").trim();
+  selectedDevice.value = value;
+  saveSelectedDeviceId(value);
+}
+
+function selectDeviceFromShare(deviceId) {
+  const value = String(deviceId || "").trim();
+  selectedDevice.value = value;
+  saveSelectedDeviceId(value);
+}
+
 function shiftDay(delta) {
   const next = offsetDay(day.value, delta);
   if (next > today.value) return;
@@ -112,6 +207,27 @@ function openDatePicker() {
   }
 }
 
+async function loadDevices() {
+  if (!isLoggedIn()) {
+    devices.value = [];
+    return;
+  }
+  try {
+    const res = await fetchDevices();
+    const list = Array.isArray(res.devices) ? res.devices : [];
+    devices.value = list;
+    if (
+      selectedDevice.value &&
+      !list.some((d) => d.deviceId === selectedDevice.value)
+    ) {
+      selectedDevice.value = "";
+      saveSelectedDeviceId("");
+    }
+  } catch {
+    devices.value = [];
+  }
+}
+
 async function load() {
   if (!isLoggedIn()) {
     loading.value = false;
@@ -119,19 +235,21 @@ async function load() {
   }
   try {
     error.value = null;
+    const deviceId = selectedDevice.value || undefined;
     const from = offsetDay(day.value, -(range.value - 1));
     const [st, s, c, comboRes, h] = await Promise.all([
       fetchStatus(),
-      fetchSummary(day.value),
-      fetchCounts(day.value),
-      fetchCombos(day.value, 20),
-      fetchHistory(from, day.value)
+      fetchSummary(day.value, deviceId),
+      fetchCounts(day.value, deviceId),
+      fetchCombos(day.value, 20, deviceId),
+      fetchHistory(from, day.value, deviceId)
     ]);
     status.value = st;
     summary.value = s;
     counts.value = c.keys;
     combos.value = comboRes.combos || [];
     history.value = h.days;
+    deviceTotals.value = Array.isArray(s.byDevice) ? s.byDevice : [];
     loading.value = false;
   } catch (err) {
     error.value = "无法连接服务器，请稍后重试或重新登录。";
@@ -147,7 +265,12 @@ async function loadKeyHistory() {
   }
   const from = offsetDay(day.value, -(range.value - 1));
   try {
-    const res = await fetchKeyHistory(selectedCode.value, from, day.value);
+    const res = await fetchKeyHistory(
+      selectedCode.value,
+      from,
+      day.value,
+      selectedDevice.value || undefined
+    );
     keyHistory.value = res.days.map((d) => ({ day: d.day, total: d.count }));
   } catch {
     keyHistory.value = [];
@@ -161,6 +284,9 @@ function handleLogout() {
   counts.value = [];
   combos.value = [];
   history.value = [];
+  devices.value = [];
+  deviceTotals.value = [];
+  selectedDevice.value = "";
   selectedCode.value = null;
   window.location.assign("/");
 }
@@ -186,12 +312,15 @@ function updateNavScrolled() {
 }
 
 onMounted(() => {
-  void load();
+  void loadDevices().then(() => load());
   void refreshHealthTone();
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
   pollId = window.setInterval(() => {
-    if (isToday.value) void load();
+    if (isToday.value) {
+      void loadDevices();
+      void load();
+    }
   }, 5000);
   healthPollId = window.setInterval(() => {
     void refreshHealthTone();
@@ -204,15 +333,20 @@ onUnmounted(() => {
   window.clearInterval(healthPollId);
 });
 
-watch([day, range, settingsTick, authTick], () => {
+watch([day, range, selectedDevice, settingsTick, authTick], () => {
   void load();
 });
 
 watch(authTick, () => {
+  void loadDevices();
   void refreshHealthTone();
 });
 
-watch([selectedCode, day, range, settingsTick, authTick, needsAuth], () => {
+watch(settingsTick, () => {
+  void loadDevices();
+});
+
+watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAuth], () => {
   void loadKeyHistory();
 });
 </script>
@@ -324,6 +458,24 @@ watch([selectedCode, day, range, settingsTick, authTick, needsAuth], () => {
               <span class="date-nav-chevron" aria-hidden="true">›</span>
             </button>
           </div>
+          <label v-if="showDeviceFilter" class="device-select-wrap">
+            <span class="visually-hidden">按设备筛选</span>
+            <select
+              class="device-select"
+              :value="selectedDevice"
+              aria-label="按设备筛选"
+              @change="onDeviceChange"
+            >
+              <option value="">全部设备</option>
+              <option
+                v-for="device in devices"
+                :key="device.deviceId"
+                :value="device.deviceId"
+              >
+                {{ deviceLabel(device) }}
+              </option>
+            </select>
+          </label>
           <button
             v-if="!isToday"
             type="button"
@@ -334,8 +486,57 @@ watch([selectedCode, day, range, settingsTick, authTick, needsAuth], () => {
           </button>
         </div>
         <div class="hero-stat">
-          <span class="hero-label">按键次数</span>
+          <span class="hero-label">{{ heroCountLabel }}</span>
           <p class="hero-value">{{ formatNumber(summary?.total ?? 0) }}</p>
+          <div v-if="showDeviceShare" class="device-share">
+            <div
+              class="device-share-bar"
+              role="img"
+              :aria-label="
+                deviceShareSegments
+                  .map((s) => `${s.name} ${s.percent}%`)
+                  .join('，')
+              "
+            >
+              <button
+                v-for="segment in deviceShareSegments"
+                :key="segment.deviceId"
+                type="button"
+                class="device-share-seg"
+                :class="{ 'is-compact': segment.share < 0.18 }"
+                :style="{
+                  flexGrow: segment.share,
+                  flexBasis: 0,
+                  background: segment.color
+                }"
+                :title="`${segment.name} · ${formatNumber(segment.total)}（${segment.percent}%）`"
+                :aria-label="`查看 ${segment.name}，${formatNumber(segment.total)} 次，占 ${segment.percent}%`"
+                @click="selectDeviceFromShare(segment.deviceId)"
+              >
+                <span class="device-share-seg-value">
+                  {{ formatNumber(segment.total) }}
+                </span>
+              </button>
+            </div>
+            <div class="device-share-legend" role="list">
+              <button
+                v-for="segment in deviceShareSegments"
+                :key="`legend-${segment.deviceId}`"
+                type="button"
+                class="device-share-legend-item"
+                role="listitem"
+                @click="selectDeviceFromShare(segment.deviceId)"
+              >
+                <span
+                  class="device-share-dot"
+                  :style="{ background: segment.color }"
+                  aria-hidden="true"
+                />
+                <span class="device-share-legend-name">{{ segment.name }}</span>
+                <span class="device-share-legend-pct">{{ segment.percent }}%</span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 

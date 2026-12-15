@@ -51,8 +51,6 @@ const demoCounts = [
   { keyCode: 20, count: 110 }
 ];
 
-const demoTotal = demoCounts.reduce((sum, item) => sum + item.count, 0);
-
 const demoTopKeys = [
   { keyCode: 49, keyName: "Space", count: 1120 },
   { keyCode: 13, keyName: "W", count: 980 },
@@ -70,6 +68,39 @@ const demoCombos = [
   { comboId: "cmd-tab", comboName: "⌘ Tab", count: 84 },
   { comboId: "opt-space", comboName: "⌥ Space", count: 61 }
 ];
+
+const demoDevices = [
+  {
+    id: "all",
+    name: "全部设备",
+    platform: "合计",
+    total: 16670,
+    share: 1,
+    topKey: "Space"
+  },
+  {
+    id: "mac",
+    name: "MacBook Pro",
+    platform: "macOS",
+    total: 9820,
+    share: 9820 / 16670,
+    topKey: "Space"
+  },
+  {
+    id: "win",
+    name: "Windows PC",
+    platform: "Windows",
+    total: 6850,
+    share: 6850 / 16670,
+    topKey: "Enter"
+  }
+];
+
+const demoDeviceBreakdown = demoDevices.filter((item) => item.id !== "all");
+const demoActiveDevice = ref("all");
+const demoActiveDeviceMeta = computed(
+  () => demoDevices.find((item) => item.id === demoActiveDevice.value) || demoDevices[0]
+);
 
 const demoTrendTo = todayISO();
 const demoTrendPoints = [0, 1, 2, 3, 4, 5, 6].map((offset, index) => ({
@@ -100,6 +131,11 @@ const demoSpark = (() => {
 
 const features = [
   {
+    id: "devices",
+    title: "多设备同步",
+    body: "同一账号一把 API Key，多台电脑各自记账；网页可看合计，也能按设备筛选。"
+  },
+  {
     id: "heatmap",
     title: "键盘热力图",
     body: "一眼看到哪些键被敲得最多，输入习惯不再只靠感觉。"
@@ -128,11 +164,11 @@ const steps = [
   },
   {
     title: "安装客户端",
-    body: "下载官方客户端，填入 API Key 即可开始采集。"
+    body: "在每台电脑安装客户端，填入同一把 API Key 即可采集。"
   },
   {
     title: "打开仪表盘",
-    body: "回到网页查看热力图、常用键和趋势变化。"
+    body: "网页查看合计数据，或按设备筛选热力图与趋势。"
   }
 ];
 
@@ -320,7 +356,7 @@ onUnmounted(() => {
             键盘习惯分析
           </p>
           <p class="landing-sub landing-rise" style="--rise-delay: 160ms">
-            桌面静默采集按键，网页查看热力图、常用键与趋势。
+            多设备静默采集，网页统一查看热力图、常用键与趋势。
           </p>
           <div class="landing-cta landing-rise" style="--rise-delay: 240ms">
             <a class="landing-btn-primary" :href="primaryHref">{{ primaryLabel }}</a>
@@ -334,24 +370,40 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="landing-hero-visual landing-rise" style="--rise-delay: 180ms" aria-hidden="true">
-          <div class="landing-banner-panel landing-banner-dash landing-banner-float">
+        <div class="landing-hero-visual landing-rise" style="--rise-delay: 180ms">
+          <div class="landing-banner-panel landing-banner-dash landing-banner-float" aria-hidden="true">
             <div class="landing-banner-meta">
               <div>
-                <span class="landing-banner-label">今日按键</span>
-                <strong class="landing-banner-value">{{ demoTotal.toLocaleString("zh-CN") }}</strong>
+                <span class="landing-banner-label">{{ demoActiveDeviceMeta.name }} · 今日按键</span>
+                <strong class="landing-banner-value">
+                  {{ demoActiveDeviceMeta.total.toLocaleString("zh-CN") }}
+                </strong>
               </div>
-              <span class="landing-banner-chip">仪表盘预览</span>
+              <span class="landing-banner-chip">多设备预览</span>
+            </div>
+
+            <div class="landing-device-switch" role="presentation">
+              <button
+                v-for="device in demoDevices"
+                :key="device.id"
+                type="button"
+                class="landing-device-chip"
+                :aria-pressed="demoActiveDevice === device.id"
+                tabindex="-1"
+                @click="demoActiveDevice = device.id"
+              >
+                {{ device.id === "all" ? "全部" : device.platform }}
+              </button>
             </div>
 
             <div class="landing-dash-metrics">
               <div class="landing-dash-metric">
                 <span>最高频键</span>
-                <strong>{{ demoTopKeys[0].keyName }}</strong>
+                <strong>{{ demoActiveDeviceMeta.topKey }}</strong>
               </div>
               <div class="landing-dash-metric">
-                <span>组合键</span>
-                <strong>{{ demoCombos.length }}</strong>
+                <span>接入设备</span>
+                <strong>{{ demoDeviceBreakdown.length }}</strong>
               </div>
               <div class="landing-dash-metric">
                 <span>近 7 日峰值</span>
@@ -421,8 +473,50 @@ onUnmounted(() => {
             <p>{{ item.body }}</p>
           </div>
 
-          <div class="landing-feature-preview" aria-hidden="true">
-            <div v-if="item.id === 'heatmap'" class="landing-preview-board">
+          <div
+            class="landing-feature-preview"
+            :class="{ 'is-interactive': item.id === 'devices' }"
+            :aria-hidden="item.id === 'devices' ? undefined : 'true'"
+          >
+            <div v-if="item.id === 'devices'" class="landing-devices-preview">
+              <div class="landing-device-switch" role="group" aria-label="预览设备筛选">
+                <button
+                  v-for="device in demoDevices"
+                  :key="`feature-${device.id}`"
+                  type="button"
+                  class="landing-device-chip"
+                  :aria-pressed="demoActiveDevice === device.id"
+                  @click="demoActiveDevice = device.id"
+                >
+                  {{ device.name }}
+                </button>
+              </div>
+              <div class="landing-devices-summary">
+                <span>今日按键</span>
+                <strong>{{ demoActiveDeviceMeta.total.toLocaleString("zh-CN") }}</strong>
+              </div>
+              <ul class="landing-devices-list">
+                <li
+                  v-for="device in demoDeviceBreakdown"
+                  :key="`row-${device.id}`"
+                  :data-active="demoActiveDevice === device.id || demoActiveDevice === 'all' ? 'yes' : 'no'"
+                >
+                  <div class="landing-devices-row-copy">
+                    <strong>{{ device.name }}</strong>
+                    <span>{{ device.platform }}</span>
+                  </div>
+                  <span
+                    class="landing-devices-bar"
+                    :style="{ '--p': String(device.share) }"
+                    aria-hidden="true"
+                  />
+                  <span class="landing-devices-count">
+                    {{ device.total.toLocaleString("zh-CN") }}
+                  </span>
+                </li>
+              </ul>
+            </div>
+            <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
               <KeyboardHeatmap :counts="demoCounts" />
             </div>
             <TopList v-else-if="item.id === 'toplist'" :items="demoTopKeys" />
@@ -467,7 +561,7 @@ onUnmounted(() => {
     <section id="install" class="landing-section landing-platforms">
       <div class="landing-section-head" data-reveal>
         <h2>平台支持</h2>
-        <p>现在可用 macOS 客户端，Windows 与 Linux 版本即将推出。</p>
+        <p>同一账号可在多台设备同步；现在可用 macOS 客户端，Windows 与 Linux 版本即将推出。</p>
       </div>
       <ul class="landing-platform-row">
         <li
