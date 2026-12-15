@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { offsetDay, probeSystemStatus, todayISO } from "../api.js";
-import { MACOS_DOWNLOAD_URL } from "../config.js";
+import { CLIENT_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
 import ComboList from "./ComboList.vue";
 import KeyboardHeatmap from "./KeyboardHeatmap.vue";
@@ -173,31 +173,13 @@ const steps = [
 ];
 
 const platforms = [
-  {
-    id: "macos",
-    name: "macOS",
-    href: MACOS_DOWNLOAD_URL,
-    label: "下载 macOS 版",
-    status: "on"
-  },
-  {
-    id: "windows",
-    name: "Windows",
-    href: "",
-    label: "即将推出",
-    status: "soon"
-  },
-  {
-    id: "linux",
-    name: "Linux",
-    href: "",
-    label: "即将推出",
-    status: "soon"
-  }
+  { id: "macos", name: "macOS", status: "on", label: "已支持" },
+  { id: "windows", name: "Windows", status: "on", label: "已支持" },
+  { id: "linux", name: "Linux", status: "soon", label: "即将推出" }
 ];
 
 const loggedIn = computed(() => isLoggedIn());
-const hasMacDownload = computed(() => Boolean(MACOS_DOWNLOAD_URL));
+const hasClientDownload = computed(() => Boolean(CLIENT_DOWNLOAD_URL));
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
 const primaryLabel = computed(() => (loggedIn.value ? "进入仪表盘" : "立即体验"));
 const navScrolled = ref(false);
@@ -361,11 +343,11 @@ onUnmounted(() => {
           <div class="landing-cta landing-rise" style="--rise-delay: 240ms">
             <a class="landing-btn-primary" :href="primaryHref">{{ primaryLabel }}</a>
             <a
-              v-if="hasMacDownload"
+              v-if="hasClientDownload"
               class="landing-btn-secondary"
-              :href="MACOS_DOWNLOAD_URL"
+              :href="CLIENT_DOWNLOAD_URL"
             >
-              下载 macOS 版
+              下载客户端
             </a>
           </div>
         </div>
@@ -561,7 +543,7 @@ onUnmounted(() => {
     <section id="install" class="landing-section landing-platforms">
       <div class="landing-section-head" data-reveal>
         <h2>平台支持</h2>
-        <p>同一账号可在多台设备同步；现在可用 macOS 客户端，Windows 与 Linux 版本即将推出。</p>
+        <p>同一账号可在多台设备同步；客户端统一从发布页下载，按系统选择对应安装包。</p>
       </div>
       <ul class="landing-platform-row">
         <li
@@ -572,16 +554,17 @@ onUnmounted(() => {
           :data-state="item.status"
         >
           <strong>{{ item.name }}</strong>
-          <a
-            v-if="item.href"
-            class="landing-platform-link"
-            :href="item.href"
-          >
-            {{ item.label }}
-          </a>
-          <span v-else class="landing-platform-link is-disabled">{{ item.label }}</span>
+          <span class="landing-platform-status">{{ item.label }}</span>
         </li>
       </ul>
+      <div
+        v-if="hasClientDownload"
+        class="landing-platforms-cta"
+        data-reveal
+        style="--reveal-delay: 280ms"
+      >
+        <a class="landing-btn-primary" :href="CLIENT_DOWNLOAD_URL">下载客户端</a>
+      </div>
     </section>
 
     <SiteFooter />
