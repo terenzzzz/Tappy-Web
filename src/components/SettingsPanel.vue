@@ -21,15 +21,34 @@ const confirmRotate = ref(false);
 
 const current = computed(() => loadSettings());
 
+/** Hidden state always shows password dots; never the raw key or a key-like placeholder. */
+const maskedDisplay = computed(() => {
+  if (visible.value) return apiKey.value;
+  if (apiKey.value) return apiKey.value;
+  if (current.value.token || revealing.value) return "0".repeat(32);
+  return "";
+});
+
 watch(
   () => props.open,
-  (open) => {
-    if (open) {
-      apiKey.value = loadSettings().apiKey;
-      visible.value = false;
-      message.value = null;
-      messageTone.value = "ok";
-      confirmRotate.value = false;
+  async (open) => {
+    if (!open) return;
+    apiKey.value = loadSettings().apiKey;
+    visible.value = false;
+    message.value = null;
+    messageTone.value = "ok";
+    confirmRotate.value = false;
+
+    // Prefetch so the password field shows mask dots instead of the placeholder.
+    if (!apiKey.value && current.value.token) {
+      revealing.value = true;
+      try {
+        await ensureApiKey();
+      } catch {
+        // Keep empty; user can still retry via the eye button.
+      } finally {
+        revealing.value = false;
+      }
     }
   }
 );
@@ -142,10 +161,17 @@ function handleLogout() {
       <div class="settings-header">
         <div>
           <h2>账号设置</h2>
-          <p class="settings-subtitle">管理登录会话与全平台通用的 API Key</p>
         </div>
         <button type="button" class="settings-close" aria-label="关闭" @click="emit('close')">
-          ×
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              d="M6 6l12 12M18 6L6 18"
+            />
+          </svg>
         </button>
       </div>
 
@@ -161,15 +187,26 @@ function handleLogout() {
       </div>
 
       <section class="settings-section">
-        <label class="field settings-field">
-          <span>API Key</span>
+        <div class="field settings-field">
+          <div class="settings-field-head">
+            <span>API Key</span>
+            <button
+              v-if="current.token"
+              type="button"
+              class="text-btn settings-rotate"
+              :disabled="busy || revealing"
+              @click="askRotate"
+            >
+              重新生成
+            </button>
+          </div>
           <div class="settings-key-wrap">
             <input
               :type="visible ? 'text' : 'password'"
-              :value="apiKey"
+              :value="maskedDisplay"
               class="settings-input settings-key-input"
               :class="{ 'is-visible': visible }"
-              placeholder="tp_…"
+              :placeholder="revealing ? '加载中…' : '点击右侧眼睛查看'"
               readonly
               :tabindex="visible ? 0 : -1"
               :title="visible ? '点击复制' : undefined"
@@ -208,7 +245,7 @@ function handleLogout() {
               </svg>
             </button>
           </div>
-        </label>
+        </div>
 
         <p
           v-if="message"
@@ -217,19 +254,12 @@ function handleLogout() {
         >
           {{ message }}
         </p>
+
+        <a class="settings-guide-link" href="/guide">查看使用教程</a>
       </section>
 
       <div class="settings-footer">
         <div class="settings-footer-secondary">
-          <button
-            v-if="current.token"
-            type="button"
-            class="text-btn"
-            :disabled="busy || revealing"
-            @click="askRotate"
-          >
-            重新生成
-          </button>
           <button
             v-if="current.token"
             type="button"

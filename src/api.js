@@ -76,6 +76,105 @@ export async function fetchStatus() {
   }
 }
 
+/** Probe public health + optional session for the status page. */
+export async function probeSystemStatus() {
+  const settings = loadSettings();
+  const checkedAt = new Date().toISOString();
+  const checks = [];
+
+  const apiStarted = performance.now();
+  let health = null;
+  let apiError = null;
+  let apiLatencyMs = null;
+  try {
+    const url = `${API_BASE_URL}${apiPath("/api/health")}`;
+    const res = await fetch(url);
+    apiLatencyMs = Math.round(performance.now() - apiStarted);
+    health = await res.json().catch(() => null);
+    if (!res.ok) {
+      apiError = (health && (health.message || health.error)) || `HTTP ${res.status}`;
+    }
+  } catch (err) {
+    apiLatencyMs = Math.round(performance.now() - apiStarted);
+    apiError = humanizeError(err);
+  }
+
+  checks.push({
+    id: "api",
+    name: "API 服务",
+    ok: Boolean(health?.ok) && !apiError,
+    detail: apiError
+      ? apiError
+      : health?.service
+        ? `${health.service} · v${health.version || "?"}`
+        : "已响应",
+    latencyMs: apiLatencyMs
+  });
+
+  checks.push({
+    id: "database",
+    name: "数据库",
+    ok: health?.database === "ok",
+    detail: !health
+      ? "无法检测（API 不可达）"
+      : health.database === "ok"
+        ? health.dbLatencyMs != null
+          ? `MongoDB 正常 · ${health.dbLatencyMs} ms`
+          : "MongoDB 正常"
+        : "MongoDB 不可用",
+    latencyMs: health?.dbLatencyMs ?? null
+  });
+
+  const hasSession = Boolean(settings.token || settings.apiKey);
+  if (hasSession) {
+    const authStarted = performance.now();
+    let authOk = false;
+    let authDetail = "";
+    let authLatencyMs = null;
+    try {
+      const me = await getJSON("/api/v1/users/current", settings);
+      authLatencyMs = Math.round(performance.now() - authStarted);
+      authOk = true;
+      authDetail = me.username ? `已登录 · ${me.username}` : "会话有效";
+    } catch (err) {
+      authLatencyMs = Math.round(performance.now() - authStarted);
+      authDetail = humanizeError(err, "会话无效或已过期");
+    }
+    checks.push({
+      id: "session",
+      name: "登录会话",
+      ok: authOk,
+      detail: authDetail,
+      latencyMs: authLatencyMs
+    });
+  } else {
+    checks.push({
+      id: "session",
+      name: "登录会话",
+      ok: null,
+      detail: "未登录（跳过）",
+      latencyMs: null
+    });
+  }
+
+  const actionable = checks.filter((c) => c.ok !== null);
+  const allOk = actionable.length > 0 && actionable.every((c) => c.ok);
+  const anyFail = actionable.some((c) => c.ok === false);
+  const anyOk = actionable.some((c) => c.ok);
+  const degraded = !allOk && anyFail && anyOk;
+  const tone = allOk ? "ok" : degraded ? "degraded" : "down";
+
+  return {
+    ok: allOk,
+    degraded,
+    tone,
+    checkedAt,
+    health,
+    apiBaseUrl: API_BASE_URL,
+    checks
+  };
+}
+
 export function fetchSummary(day) {
   const q = day ? `?day=${encodeURIComponent(day)}` : "";
   return getJSON(`/api/summary${q}`);

@@ -1,0 +1,495 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { offsetDay, probeSystemStatus, todayISO } from "../api.js";
+import { MACOS_DOWNLOAD_URL } from "../config.js";
+import { isLoggedIn } from "../settings.js";
+import ComboList from "./ComboList.vue";
+import KeyboardHeatmap from "./KeyboardHeatmap.vue";
+import SiteFooter from "./SiteFooter.vue";
+import TopList from "./TopList.vue";
+import TrendChart from "./TrendChart.vue";
+
+const demoCounts = [
+  { keyCode: 0, count: 920 },
+  { keyCode: 1, count: 860 },
+  { keyCode: 2, count: 740 },
+  { keyCode: 3, count: 610 },
+  { keyCode: 4, count: 480 },
+  { keyCode: 5, count: 420 },
+  { keyCode: 6, count: 260 },
+  { keyCode: 7, count: 310 },
+  { keyCode: 8, count: 180 },
+  { keyCode: 9, count: 220 },
+  { keyCode: 11, count: 150 },
+  { keyCode: 12, count: 340 },
+  { keyCode: 13, count: 980 },
+  { keyCode: 14, count: 820 },
+  { keyCode: 15, count: 520 },
+  { keyCode: 16, count: 290 },
+  { keyCode: 17, count: 580 },
+  { keyCode: 31, count: 450 },
+  { keyCode: 32, count: 390 },
+  { keyCode: 34, count: 540 },
+  { keyCode: 35, count: 320 },
+  { keyCode: 37, count: 360 },
+  { keyCode: 38, count: 780 },
+  { keyCode: 40, count: 640 },
+  { keyCode: 45, count: 280 },
+  { keyCode: 46, count: 350 },
+  { keyCode: 47, count: 190 },
+  { keyCode: 49, count: 1120 },
+  { keyCode: 36, count: 460 },
+  { keyCode: 48, count: 210 },
+  { keyCode: 51, count: 330 },
+  { keyCode: 55, count: 400 },
+  { keyCode: 58, count: 240 },
+  { keyCode: 59, count: 270 },
+  { keyCode: 60, count: 160 },
+  { keyCode: 61, count: 140 },
+  { keyCode: 18, count: 120 },
+  { keyCode: 19, count: 130 },
+  { keyCode: 20, count: 110 }
+];
+
+const demoTotal = demoCounts.reduce((sum, item) => sum + item.count, 0);
+
+const demoTopKeys = [
+  { keyCode: 49, keyName: "Space", count: 1120 },
+  { keyCode: 13, keyName: "W", count: 980 },
+  { keyCode: 0, keyName: "A", count: 920 },
+  { keyCode: 1, keyName: "S", count: 860 },
+  { keyCode: 14, keyName: "E", count: 820 },
+  { keyCode: 38, keyName: "J", count: 780 }
+];
+
+const demoCombos = [
+  { comboId: "cmd-c", comboName: "⌘ C", count: 186 },
+  { comboId: "cmd-v", comboName: "⌘ V", count: 172 },
+  { comboId: "cmd-z", comboName: "⌘ Z", count: 128 },
+  { comboId: "cmd-s", comboName: "⌘ S", count: 96 },
+  { comboId: "cmd-tab", comboName: "⌘ Tab", count: 84 },
+  { comboId: "opt-space", comboName: "⌥ Space", count: 61 }
+];
+
+const demoTrendTo = todayISO();
+const demoTrendPoints = [0, 1, 2, 3, 4, 5, 6].map((offset, index) => ({
+  day: offsetDay(demoTrendTo, offset - 6),
+  total: [9800, 11240, 10480, 12660, 11820, 13140, 16670][index]
+}));
+const demoTrendSum = demoTrendPoints.reduce((sum, item) => sum + item.total, 0);
+const demoTrendPeak = Math.max(...demoTrendPoints.map((item) => item.total));
+
+const demoSpark = (() => {
+  const width = 560;
+  const height = 96;
+  const padX = 4;
+  const padY = 8;
+  const plotW = width - padX * 2;
+  const plotH = height - padY * 2;
+  const max = Math.max(...demoTrendPoints.map((item) => item.total), 1);
+  const step = demoTrendPoints.length === 1 ? 0 : plotW / (demoTrendPoints.length - 1);
+  const coords = demoTrendPoints.map((item, index) => {
+    const x = padX + index * step;
+    const y = padY + plotH - (item.total / max) * plotH;
+    return { x, y };
+  });
+  const line = coords.map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
+  const area = `${line} L${coords[coords.length - 1].x},${padY + plotH} L${coords[0].x},${padY + plotH} Z`;
+  return { width, height, line, area };
+})();
+
+const features = [
+  {
+    id: "heatmap",
+    title: "键盘热力图",
+    body: "一眼看到哪些键被敲得最多，输入习惯不再只靠感觉。"
+  },
+  {
+    id: "toplist",
+    title: "最常用按键",
+    body: "按使用次数排出今日高频键，快速定位你真正依赖的输入路径。"
+  },
+  {
+    id: "combos",
+    title: "组合键统计",
+    body: "记录快捷键与修饰键组合，帮你发现真正高频的操作路径。"
+  },
+  {
+    id: "trend",
+    title: "每日趋势",
+    body: "按天回顾总按键量变化，对比今天和过去一周的输入节奏。"
+  }
+];
+
+const steps = [
+  {
+    title: "注册账号",
+    body: "在网页完成注册，保存属于你的 API Key。"
+  },
+  {
+    title: "安装客户端",
+    body: "下载官方客户端，填入 API Key 即可开始采集。"
+  },
+  {
+    title: "打开仪表盘",
+    body: "回到网页查看热力图、常用键和趋势变化。"
+  }
+];
+
+const platforms = [
+  {
+    id: "macos",
+    name: "macOS",
+    href: MACOS_DOWNLOAD_URL,
+    label: "下载 macOS 版",
+    status: "on"
+  },
+  {
+    id: "windows",
+    name: "Windows",
+    href: "",
+    label: "即将推出",
+    status: "soon"
+  },
+  {
+    id: "linux",
+    name: "Linux",
+    href: "",
+    label: "即将推出",
+    status: "soon"
+  }
+];
+
+const loggedIn = computed(() => isLoggedIn());
+const hasMacDownload = computed(() => Boolean(MACOS_DOWNLOAD_URL));
+const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
+const primaryLabel = computed(() => (loggedIn.value ? "进入仪表盘" : "立即体验"));
+const navScrolled = ref(false);
+const healthTone = ref("unknown");
+const landingRoot = ref(null);
+let healthPollId = 0;
+let revealNodes = [];
+let revealRaf = 0;
+
+const healthLabel = computed(() => {
+  switch (healthTone.value) {
+    case "ok":
+      return "系统正常";
+    case "degraded":
+      return "部分异常";
+    case "down":
+      return "服务异常";
+    default:
+      return "状态检查中";
+  }
+});
+
+async function refreshHealthTone() {
+  try {
+    const probe = await probeSystemStatus();
+    healthTone.value = probe.tone || "down";
+  } catch {
+    healthTone.value = "down";
+  }
+}
+
+function updateNavScrolled() {
+  navScrolled.value = window.scrollY > 12;
+}
+
+function easeOutCubic(t) {
+  return 1 - (1 - t) ** 3;
+}
+
+function updateRevealProgress() {
+  revealRaf = 0;
+  if (!revealNodes.length) return;
+  const vh = window.innerHeight || 1;
+  // Begin as the block approaches the viewport; finish near mid screen.
+  const start = vh * 1.02;
+  const end = vh * 0.48;
+  const span = Math.max(1, start - end);
+
+  for (const node of revealNodes) {
+    const rect = node.getBoundingClientRect();
+    const focusY = rect.top + Math.min(56, rect.height * 0.18);
+    const raw = (start - focusY) / span;
+    const progress = easeOutCubic(Math.min(1, Math.max(0, raw)));
+    node.style.setProperty("--reveal-p", progress.toFixed(4));
+    node.classList.toggle("is-revealed", progress > 0.92);
+  }
+}
+
+function scheduleRevealProgress() {
+  if (revealRaf) return;
+  revealRaf = window.requestAnimationFrame(updateRevealProgress);
+}
+
+function scrollToSection(event, id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  const nav = document.querySelector(".landing-nav-shell");
+  const offset = (nav?.getBoundingClientRect().height || 72) + 16;
+  const top = window.scrollY + target.getBoundingClientRect().top - offset;
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  history.replaceState(null, "", `#${id}`);
+}
+
+onMounted(() => {
+  document.title = "Tappy — 键盘习惯分析";
+  updateNavScrolled();
+  window.addEventListener("scroll", updateNavScrolled, { passive: true });
+  void refreshHealthTone();
+  healthPollId = window.setInterval(() => {
+    void refreshHealthTone();
+  }, 30000);
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (landingRoot.value) {
+    revealNodes = [...landingRoot.value.querySelectorAll("[data-reveal]")];
+    if (reduceMotion) {
+      revealNodes.forEach((node) => {
+        node.style.setProperty("--reveal-p", "1");
+        node.classList.add("is-revealed");
+      });
+    } else {
+      updateRevealProgress();
+      window.addEventListener("scroll", scheduleRevealProgress, { passive: true });
+      window.addEventListener("resize", scheduleRevealProgress);
+    }
+  }
+
+  const hash = window.location.hash.replace(/^#/, "");
+  if (!hash) return;
+  requestAnimationFrame(() => {
+    const target = document.getElementById(hash);
+    if (!target) return;
+    const nav = document.querySelector(".landing-nav-shell");
+    const offset = (nav?.getBoundingClientRect().height || 72) + 16;
+    const top = window.scrollY + target.getBoundingClientRect().top - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  });
+});
+
+onUnmounted(() => {
+  window.removeEventListener("scroll", updateNavScrolled);
+  window.removeEventListener("scroll", scheduleRevealProgress);
+  window.removeEventListener("resize", scheduleRevealProgress);
+  window.clearInterval(healthPollId);
+  if (revealRaf) window.cancelAnimationFrame(revealRaf);
+  revealRaf = 0;
+  revealNodes = [];
+  document.title = "Tappy";
+});
+</script>
+
+<template>
+  <div ref="landingRoot" class="landing">
+    <header class="landing-nav-shell" :class="{ 'is-scrolled': navScrolled }">
+      <div class="landing-nav">
+        <a class="brand-row brand-link" href="/">
+          <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
+          <span class="brand">Tappy</span>
+        </a>
+        <nav class="landing-nav-links" aria-label="页面导航">
+          <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
+          <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
+          <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
+          <a
+            class="ghost-btn status-nav-btn"
+            :data-tone="healthTone"
+            href="/status"
+            :title="healthLabel"
+            :aria-label="`系统状态：${healthLabel}`"
+          >
+            <span class="status-nav-dot" aria-hidden="true" />
+            状态
+          </a>
+          <a class="ghost-btn" :href="primaryHref">{{ loggedIn ? "仪表盘" : "登录" }}</a>
+        </nav>
+      </div>
+    </header>
+
+    <section class="landing-hero">
+      <div class="landing-banner-glow" aria-hidden="true" />
+      <div class="landing-hero-inner">
+        <div class="landing-hero-copy">
+          <h1 class="landing-brand-mark landing-rise" style="--rise-delay: 0ms">Tappy</h1>
+          <p class="landing-headline landing-rise" style="--rise-delay: 80ms">
+            键盘习惯分析
+          </p>
+          <p class="landing-sub landing-rise" style="--rise-delay: 160ms">
+            桌面静默采集按键，网页查看热力图、常用键与趋势。
+          </p>
+          <div class="landing-cta landing-rise" style="--rise-delay: 240ms">
+            <a class="landing-btn-primary" :href="primaryHref">{{ primaryLabel }}</a>
+            <a
+              v-if="hasMacDownload"
+              class="landing-btn-secondary"
+              :href="MACOS_DOWNLOAD_URL"
+            >
+              下载 macOS 版
+            </a>
+          </div>
+        </div>
+
+        <div class="landing-hero-visual landing-rise" style="--rise-delay: 180ms" aria-hidden="true">
+          <div class="landing-banner-panel landing-banner-dash landing-banner-float">
+            <div class="landing-banner-meta">
+              <div>
+                <span class="landing-banner-label">今日按键</span>
+                <strong class="landing-banner-value">{{ demoTotal.toLocaleString("zh-CN") }}</strong>
+              </div>
+              <span class="landing-banner-chip">仪表盘预览</span>
+            </div>
+
+            <div class="landing-dash-metrics">
+              <div class="landing-dash-metric">
+                <span>最高频键</span>
+                <strong>{{ demoTopKeys[0].keyName }}</strong>
+              </div>
+              <div class="landing-dash-metric">
+                <span>组合键</span>
+                <strong>{{ demoCombos.length }}</strong>
+              </div>
+              <div class="landing-dash-metric">
+                <span>近 7 日峰值</span>
+                <strong>{{ demoTrendPeak.toLocaleString("zh-CN") }}</strong>
+              </div>
+            </div>
+
+            <div class="landing-dash-trend">
+              <div class="landing-dash-trend-head">
+                <span>每日趋势</span>
+                <strong>{{ demoTrendSum.toLocaleString("zh-CN") }}</strong>
+              </div>
+              <svg
+                class="landing-dash-spark"
+                :viewBox="`0 0 ${demoSpark.width} ${demoSpark.height}`"
+                role="img"
+              >
+                <defs>
+                  <linearGradient id="landingSparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path class="landing-spark-area" :d="demoSpark.area" fill="url(#landingSparkFill)" />
+                <path
+                  class="landing-spark-line"
+                  :d="demoSpark.line"
+                  fill="none"
+                  stroke="var(--accent)"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <ul class="landing-dash-keys">
+              <li
+                v-for="(item, index) in demoTopKeys.slice(0, 5)"
+                :key="item.keyCode"
+                :style="{ '--bar-delay': `${420 + index * 70}ms` }"
+              >
+                <span class="landing-dash-rank">{{ index + 1 }}</span>
+                <span class="landing-dash-key">{{ item.keyName }}</span>
+                <span class="landing-dash-bar" :style="{ '--p': `${item.count / demoTopKeys[0].count}` }" />
+                <span class="landing-dash-count">{{ item.count.toLocaleString("zh-CN") }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="landing-section">
+      <div class="landing-feature-blocks">
+        <article
+          v-for="(item, index) in features"
+          :key="item.id"
+          class="landing-feature-block"
+          data-reveal
+          :style="{ '--reveal-delay': `${index * 60}ms` }"
+          :data-flip="index % 2 === 1 ? 'yes' : 'no'"
+        >
+          <div class="landing-feature-copy">
+            <span class="landing-feature-index">{{ String(index + 1).padStart(2, "0") }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.body }}</p>
+          </div>
+
+          <div class="landing-feature-preview" aria-hidden="true">
+            <div v-if="item.id === 'heatmap'" class="landing-preview-board">
+              <KeyboardHeatmap :counts="demoCounts" />
+            </div>
+            <TopList v-else-if="item.id === 'toplist'" :items="demoTopKeys" />
+            <ComboList v-else-if="item.id === 'combos'" :items="demoCombos" />
+            <TrendChart
+              v-else-if="item.id === 'trend'"
+              :points="demoTrendPoints"
+              :range-days="7"
+              :to="demoTrendTo"
+            />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="how" class="landing-section landing-how">
+      <div class="landing-section-head" data-reveal>
+        <h2>三步开始</h2>
+      </div>
+      <ol class="landing-steps">
+        <li
+          v-for="(item, index) in steps"
+          :key="item.title"
+          data-reveal
+          :style="{ '--reveal-delay': `${80 + index * 90}ms` }"
+        >
+          <div class="landing-step-top">
+            <span class="landing-step-num" aria-hidden="true">
+              {{ String(index + 1).padStart(2, "0") }}
+            </span>
+            <span v-if="index < steps.length - 1" class="landing-step-line" aria-hidden="true" />
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.body }}</p>
+        </li>
+      </ol>
+      <div class="landing-how-cta" data-reveal style="--reveal-delay: 280ms">
+        <a class="landing-btn-secondary" href="/guide">查看详细教程</a>
+      </div>
+    </section>
+
+    <section id="install" class="landing-section landing-platforms">
+      <div class="landing-section-head" data-reveal>
+        <h2>平台支持</h2>
+        <p>现在可用 macOS 客户端，Windows 与 Linux 版本即将推出。</p>
+      </div>
+      <ul class="landing-platform-row">
+        <li
+          v-for="(item, index) in platforms"
+          :key="item.id"
+          data-reveal
+          :style="{ '--reveal-delay': `${60 + index * 80}ms` }"
+          :data-state="item.status"
+        >
+          <strong>{{ item.name }}</strong>
+          <a
+            v-if="item.href"
+            class="landing-platform-link"
+            :href="item.href"
+          >
+            {{ item.label }}
+          </a>
+          <span v-else class="landing-platform-link is-disabled">{{ item.label }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <SiteFooter />
+  </div>
+</template>

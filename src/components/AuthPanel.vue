@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { humanizeError, login, signup } from "../api.js";
 import { loadSettings, saveSettings } from "../settings.js";
+import SiteFooter from "./SiteFooter.vue";
 
 const emit = defineEmits(["success"]);
 
@@ -104,6 +105,13 @@ function onFormSubmit(e) {
       </header>
 
       <div class="auth-card">
+        <p class="auth-status-link">
+          <a href="/">产品介绍</a>
+          <span class="auth-link-sep" aria-hidden="true">·</span>
+          <a href="/guide">使用教程</a>
+          <span class="auth-link-sep" aria-hidden="true">·</span>
+          <a href="/status">系统状态</a>
+        </p>
         <div
           v-if="!apiKeyOnce"
           class="auth-tabs"
@@ -196,5 +204,7 @@ function onFormSubmit(e) {
         </form>
       </div>
     </div>
+
+    <SiteFooter />
   </div>
 </template>
