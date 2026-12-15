@@ -35,7 +35,7 @@ const selectedLabel = computed(() => {
 </script>
 
 <template>
-  <div class="panel">
+  <div class="panel heatmap-panel">
     <div class="keyboard">
       <div
         v-for="(row, rowIndex) in KEYBOARD_ROWS"

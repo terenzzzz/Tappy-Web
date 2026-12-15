@@ -285,57 +285,58 @@ watch([selectedCode, day, range, settingsTick, authTick, needsAuth], () => {
 
     <template v-if="!loading && !error">
       <section class="hero">
-        <div class="hero-top">
-          <div class="date-controls">
-            <div class="date-nav" role="group" aria-label="查询日期">
-              <button
-                type="button"
-                class="date-nav-btn"
-                aria-label="前一天"
-                @click="shiftDay(-1)"
-              >
-                <span class="date-nav-chevron" aria-hidden="true">‹</span>
-              </button>
-              <button
-                type="button"
-                class="date-pill"
-                :aria-label="`选择日期，当前 ${day}`"
-                @click="openDatePicker"
-              >
-                <span class="date-pill-text">{{ dayDisplay }}</span>
-                <input
-                  ref="dateInputRef"
-                  class="date-input-hidden"
-                  type="date"
-                  :value="day"
-                  :max="today"
-                  tabindex="-1"
-                  aria-hidden="true"
-                  @change="onDayInput"
-                  @click.stop
-                />
-              </button>
-              <button
-                type="button"
-                class="date-nav-btn"
-                aria-label="后一天"
-                :disabled="!canGoNext"
-                @click="shiftDay(1)"
-              >
-                <span class="date-nav-chevron" aria-hidden="true">›</span>
-              </button>
-            </div>
+        <div class="date-controls">
+          <div class="date-nav" role="group" aria-label="查询日期">
             <button
-              v-if="!isToday"
               type="button"
-              class="date-today-btn"
-              @click="goToday"
+              class="date-nav-btn"
+              aria-label="前一天"
+              @click="shiftDay(-1)"
             >
-              回到今天
+              <span class="date-nav-chevron" aria-hidden="true">‹</span>
+            </button>
+            <button
+              type="button"
+              class="date-pill"
+              :aria-label="`选择日期，当前 ${day}`"
+              @click="openDatePicker"
+            >
+              <span class="date-pill-text">{{ dayDisplay }}</span>
+              <input
+                ref="dateInputRef"
+                class="date-input-hidden"
+                type="date"
+                :value="day"
+                :max="today"
+                tabindex="-1"
+                aria-hidden="true"
+                @change="onDayInput"
+                @click.stop
+              />
+            </button>
+            <button
+              type="button"
+              class="date-nav-btn"
+              aria-label="后一天"
+              :disabled="!canGoNext"
+              @click="shiftDay(1)"
+            >
+              <span class="date-nav-chevron" aria-hidden="true">›</span>
             </button>
           </div>
+          <button
+            v-if="!isToday"
+            type="button"
+            class="date-today-btn"
+            @click="goToday"
+          >
+            回到今天
+          </button>
         </div>
-        <p class="hero-value">{{ formatNumber(summary?.total ?? 0) }}</p>
+        <div class="hero-stat">
+          <span class="hero-label">按键次数</span>
+          <p class="hero-value">{{ formatNumber(summary?.total ?? 0) }}</p>
+        </div>
       </section>
 
       <section class="section">
