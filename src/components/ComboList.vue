@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { formatNumber } from "../api.js";
+import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   items: { type: Array, default: () => [] }
@@ -29,7 +29,7 @@ const rowCount = computed(() => Math.max(1, Math.ceil(props.items.length / 2)));
       >
         <span class="rank">{{ index + 1 }}</span>
         <span class="key-name combo-name">{{ item.comboName }}</span>
-        <span class="count">{{ formatNumber(item.count) }}</span>
+        <span class="count"><AnimatedNumber :value="item.count" /></span>
       </li>
     </ol>
   </div>

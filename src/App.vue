@@ -21,6 +21,7 @@ import {
   saveSelectedDeviceId
 } from "./settings.js";
 import ComboList from "./components/ComboList.vue";
+import AnimatedNumber from "./components/AnimatedNumber.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
 import { deviceTitle, platformLabel } from "./devices.js";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
@@ -135,6 +136,8 @@ const deviceOptions = computed(() =>
     platformRaw: String(d.platform || "")
   }))
 );
+
+const deviceCount = computed(() => devices.value.length);
 
 const showDeviceFilter = computed(() => devices.value.length > 0);
 
@@ -387,12 +390,28 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
             v-if="username"
             type="button"
             class="user-account-btn"
-            :title="`${username} · 账号设置`"
-            :aria-label="`${username}，打开账号设置`"
+            :title="deviceCount ? `${username} · ${deviceCount} 台设备 · 账号设置` : `${username} · 账号设置`"
+            :aria-label="deviceCount ? `${username}，${deviceCount} 台设备，打开账号设置` : `${username}，打开账号设置`"
             @click="settingsOpen = true"
           >
             <span class="user-avatar" aria-hidden="true">{{ usernameInitial }}</span>
             <span class="user-account-name">{{ username }}</span>
+            <span v-if="deviceCount" class="user-device-count" aria-hidden="true">
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M8 20h8M12 16v4" />
+              </svg>
+              {{ deviceCount }}
+            </span>
           </button>
           <button
             v-else
@@ -484,7 +503,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         </div>
         <div class="hero-stat">
           <span class="hero-label">{{ heroCountLabel }}</span>
-          <p class="hero-value">{{ formatNumber(summary?.total ?? 0) }}</p>
+          <p class="hero-value"><AnimatedNumber :value="summary?.total ?? 0" /></p>
           <ul v-if="showDeviceShare" class="device-share-list">
             <li v-for="segment in deviceShareSegments" :key="segment.deviceId">
               <button
@@ -507,7 +526,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
                   aria-hidden="true"
                 />
                 <span class="device-share-count">
-                  {{ formatNumber(segment.total) }}
+                  <AnimatedNumber :value="segment.total" />
                 </span>
               </button>
             </li>
@@ -517,7 +536,10 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
 
       <section class="section">
         <div class="section-header">
-          <h2 class="section-title">键盘热力图</h2>
+          <div class="section-heading">
+            <span class="section-eyebrow"><i>01</i>Heatmap</span>
+            <h2 class="section-title">键盘热力图</h2>
+          </div>
         </div>
         <KeyboardHeatmap
           :counts="counts"
@@ -528,23 +550,32 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
 
       <section class="section">
         <div class="section-header">
-          <h2 class="section-title">最常用按键</h2>
+          <div class="section-heading">
+            <span class="section-eyebrow"><i>02</i>Top Keys</span>
+            <h2 class="section-title">最常用按键</h2>
+          </div>
         </div>
         <TopList :items="summary?.top ?? []" />
       </section>
 
       <section class="section">
         <div class="section-header">
-          <h2 class="section-title">组合键</h2>
+          <div class="section-heading">
+            <span class="section-eyebrow"><i>03</i>Combos</span>
+            <h2 class="section-title">组合键</h2>
+          </div>
         </div>
         <ComboList :items="combos" />
       </section>
 
       <section class="section">
         <div class="section-header">
-          <h2 class="section-title">
-            {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
-          </h2>
+          <div class="section-heading">
+            <span class="section-eyebrow"><i>04</i>Trend</span>
+            <h2 class="section-title">
+              {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
+            </h2>
+          </div>
           <div class="segmented" role="group" aria-label="时间范围">
             <button type="button" :aria-pressed="range === 7" @click="range = 7">
               7 天

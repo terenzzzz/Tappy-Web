@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { formatNumber, offsetDay, todayISO } from "../api.js";
+import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   points: { type: Array, default: () => [] },
@@ -20,6 +21,16 @@ function fillSeries(points, rangeDays, to) {
 
 function shortDay(day) {
   return day.length >= 10 ? day.slice(5) : day;
+}
+
+const svgEl = ref(null);
+const hoverIndex = ref(-1);
+const tip = ref({ left: 0, top: 0 });
+
+function fullDay(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  const weekday = ["日", "一", "二", "三", "四", "五", "六"][new Date(y, m - 1, d).getDay()];
+  return `${m}月${d}日 周${weekday}`;
 }
 
 const series = computed(() => fillSeries(props.points, props.rangeDays, props.to));
@@ -69,8 +80,45 @@ const chart = computed(() => {
   const last = coords[coords.length - 1];
   const peak = coords.reduce((best, c) => (c.total > best.total ? c : best), coords[0]);
 
-  return { width, height, padL, padR, line, area, gridLines, coords, labelIndexes, last, peak };
+  const hitW = series.value.length === 1 ? plotW : step;
+
+  return {
+    width,
+    height,
+    padL,
+    padR,
+    padT,
+    plotH,
+    hitW,
+    line,
+    area,
+    gridLines,
+    coords,
+    labelIndexes,
+    last,
+    peak
+  };
 });
+
+const hovered = computed(() =>
+  hoverIndex.value >= 0 ? chart.value.coords[hoverIndex.value] ?? null : null
+);
+
+function showHover(index) {
+  const el = svgEl.value;
+  const c = chart.value.coords[index];
+  if (!el || !c) return;
+  const box = el.getBoundingClientRect();
+  const scale = Math.min(box.width / chart.value.width, box.height / chart.value.height);
+  const offsetX = (box.width - chart.value.width * scale) / 2;
+  const offsetY = (box.height - chart.value.height * scale) / 2;
+  tip.value = { left: offsetX + c.x * scale, top: offsetY + c.y * scale };
+  hoverIndex.value = index;
+}
+
+function hideHover() {
+  hoverIndex.value = -1;
+}
 </script>
 
 <template>
@@ -82,9 +130,11 @@ const chart = computed(() => {
     <template v-else>
       <div class="chart-meta">
         <span class="chart-meta-label">区间合计</span>
-        <span class="chart-meta-value">{{ formatNumber(totalSum) }}</span>
+        <span class="chart-meta-value"><AnimatedNumber :value="totalSum" /></span>
       </div>
+      <div class="chart-wrap" @mouseleave="hideHover">
       <svg
+        ref="svgEl"
         class="chart"
         :viewBox="`0 0 ${chart.width} ${chart.height}`"
         role="img"
@@ -128,13 +178,25 @@ const chart = computed(() => {
           stroke-linejoin="round"
         />
 
+        <line
+          v-if="hovered"
+          :x1="hovered.x"
+          :x2="hovered.x"
+          :y1="chart.padT"
+          :y2="chart.padT + chart.plotH"
+          stroke="var(--accent)"
+          stroke-opacity="0.35"
+          stroke-width="1.5"
+          stroke-dasharray="3 4"
+        />
+
         <circle
-          v-for="c in chart.coords.filter((p) => p.total > 0)"
+          v-for="c in chart.coords.filter((p) => p.total > 0 || p === hovered)"
           :key="c.day"
           :cx="c.x"
           :cy="c.y"
-          :r="c === chart.last || c === chart.peak ? 4.5 : 3"
-          fill="var(--surface)"
+          :r="c === hovered ? 6 : c === chart.last || c === chart.peak ? 4.5 : 3"
+          :fill="c === hovered ? 'var(--accent)' : 'var(--surface)'"
           stroke="var(--accent)"
           stroke-width="2"
         />
@@ -153,7 +215,30 @@ const chart = computed(() => {
         >
           {{ shortDay(chart.coords[i].day) }}
         </text>
+
+        <rect
+          v-for="(c, i) in chart.coords"
+          :key="`hit-${c.day}`"
+          class="chart-hit"
+          :x="c.x - chart.hitW / 2"
+          :y="chart.padT"
+          :width="chart.hitW"
+          :height="chart.plotH"
+          fill="transparent"
+          @mouseenter="showHover(i)"
+          @pointerdown="showHover(i)"
+        />
       </svg>
+      <div
+        v-if="hovered"
+        class="chart-tip"
+        :style="{ left: `${tip.left}px`, top: `${tip.top}px` }"
+        role="status"
+      >
+        <span class="chart-tip-day">{{ fullDay(hovered.day) }}</span>
+        <strong class="chart-tip-value">{{ formatNumber(hovered.total) }}</strong>
+      </div>
+      </div>
     </template>
   </div>
 </template>

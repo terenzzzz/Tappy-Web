@@ -3,9 +3,11 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { offsetDay, probeSystemStatus, todayISO } from "../api.js";
 import { CLIENT_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
+import AnimatedNumber from "./AnimatedNumber.vue";
 import ComboList from "./ComboList.vue";
 import KeyboardHeatmap from "./KeyboardHeatmap.vue";
 import PlatformIcon from "./PlatformIcon.vue";
+import GithubIcon from "./GithubIcon.vue";
 import SiteFooter from "./SiteFooter.vue";
 import TopList from "./TopList.vue";
 import TrendChart from "./TrendChart.vue";
@@ -136,6 +138,29 @@ const demoFilterBars = computed(() =>
   })
 );
 const demoFilterActive = computed(() => demoFilterBars.value[demoFilterIndex.value]);
+
+const demoFilterHover = ref(-1);
+
+const demoFilterChart = computed(() => {
+  const width = 560;
+  const height = 170;
+  const padT = 34;
+  const padB = 12;
+  const plotH = height - padT - padB;
+  const colW = width / demoFilterBars.value.length;
+  const focusIndex = demoFilterHover.value >= 0 ? demoFilterHover.value : demoFilterIndex.value;
+  const coords = demoFilterBars.value.map((bar, index) => ({
+    x: colW * (index + 0.5),
+    y: padT + plotH - bar.height * plotH,
+    active: index === focusIndex,
+    total: bar.total
+  }));
+  const line = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x},${c.y}`).join(" ");
+  const base = padT + plotH;
+  const area = `${line} L${coords[coords.length - 1].x},${base} L${coords[0].x},${base} Z`;
+  const grid = [0, 0.5, 1].map((t) => padT + plotH * (1 - t));
+  return { width, height, coords, line, area, grid, active: coords[focusIndex] };
+});
 const demoFilterDayLabel = computed(() => {
   const { m, d, weekday } = demoDayParts(demoFilterActive.value.day);
   const label = `${m}月${d}日 · 周${weekday}`;
@@ -214,6 +239,8 @@ const steps = [
     body: "网页查看合计数据，或按设备筛选热力图与趋势。"
   }
 ];
+
+const GITHUB_URL = "https://github.com/terenzzzz/Tappy";
 
 const platforms = [
   { id: "macos", name: "macOS", status: "on", label: "已支持" },
@@ -358,6 +385,17 @@ onUnmounted(() => {
           <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
           <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
           <a
+            class="ghost-btn landing-github-btn"
+            :href="GITHUB_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Tappy on GitHub"
+            title="在 GitHub 查看源码"
+          >
+            <GithubIcon :size="16" />
+            <span class="landing-github-text">GitHub</span>
+          </a>
+          <a
             class="ghost-btn status-nav-btn"
             :data-tone="healthTone"
             href="/status"
@@ -392,6 +430,15 @@ onUnmounted(() => {
             >
               下载客户端
             </a>
+            <a
+              class="landing-btn-secondary landing-btn-github"
+              :href="GITHUB_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <GithubIcon :size="16" />
+              GitHub
+            </a>
           </div>
         </div>
 
@@ -401,7 +448,7 @@ onUnmounted(() => {
               <div>
                 <span class="landing-banner-label">{{ demoActiveDeviceMeta.name }} · 今日按键</span>
                 <strong class="landing-banner-value">
-                  {{ demoActiveDeviceMeta.total.toLocaleString("zh-CN") }}
+                  <AnimatedNumber :value="demoActiveDeviceMeta.total" />
                 </strong>
               </div>
               <span class="landing-banner-chip">多设备预览</span>
@@ -432,14 +479,14 @@ onUnmounted(() => {
               </div>
               <div class="landing-dash-metric">
                 <span>近 7 日峰值</span>
-                <strong>{{ demoTrendPeak.toLocaleString("zh-CN") }}</strong>
+                <strong><AnimatedNumber :value="demoTrendPeak" /></strong>
               </div>
             </div>
 
             <div class="landing-dash-trend">
               <div class="landing-dash-trend-head">
                 <span>每日趋势</span>
-                <strong>{{ demoTrendSum.toLocaleString("zh-CN") }}</strong>
+                <strong><AnimatedNumber :value="demoTrendSum" /></strong>
               </div>
               <svg
                 class="landing-dash-spark"
@@ -474,7 +521,7 @@ onUnmounted(() => {
                 <span class="landing-dash-rank">{{ index + 1 }}</span>
                 <span class="landing-dash-key">{{ item.keyName }}</span>
                 <span class="landing-dash-bar" :style="{ '--p': `${item.count / demoTopKeys[0].count}` }" />
-                <span class="landing-dash-count">{{ item.count.toLocaleString("zh-CN") }}</span>
+                <span class="landing-dash-count"><AnimatedNumber :value="item.count" /></span>
               </li>
             </ul>
           </div>
@@ -518,7 +565,7 @@ onUnmounted(() => {
               </div>
               <div class="landing-devices-summary">
                 <span>今日按键</span>
-                <strong>{{ demoActiveDeviceMeta.total.toLocaleString("zh-CN") }}</strong>
+                <strong><AnimatedNumber :value="demoActiveDeviceMeta.total" /></strong>
               </div>
               <ul class="landing-devices-list">
                 <li
@@ -539,7 +586,7 @@ onUnmounted(() => {
                     aria-hidden="true"
                   />
                   <span class="landing-devices-count">
-                    {{ device.total.toLocaleString("zh-CN") }}
+                    <AnimatedNumber :value="device.total" />
                   </span>
                 </li>
               </ul>
@@ -586,25 +633,91 @@ onUnmounted(() => {
               </div>
               <div class="landing-devices-summary">
                 <span>{{ demoFilterDeviceMeta.name }} · 按键次数</span>
-                <strong>{{ demoFilterActive.total.toLocaleString("zh-CN") }}</strong>
+                <strong><AnimatedNumber :value="demoFilterActive.total" /></strong>
               </div>
-              <div class="landing-filter-bars" role="group" aria-label="近 7 日按键量">
-                <button
-                  v-for="(bar, index) in demoFilterBars"
-                  :key="bar.day"
-                  type="button"
-                  class="landing-filter-bar-col"
-                  :data-active="bar.active ? 'yes' : 'no'"
-                  :aria-label="`${bar.day}：${bar.total.toLocaleString('zh-CN')} 次`"
-                  :aria-pressed="bar.active"
-                  @click="demoFilterIndex = index"
+              <div class="landing-filter-line" role="group" aria-label="近 7 日按键量">
+                <svg
+                  class="landing-filter-line-svg"
+                  :viewBox="`0 0 ${demoFilterChart.width} ${demoFilterChart.height}`"
+                  aria-hidden="true"
                 >
-                  <span class="landing-filter-bar-value">{{ bar.total.toLocaleString("zh-CN") }}</span>
-                  <span class="landing-filter-bar-track">
-                    <span class="landing-filter-bar-fill" :style="{ '--h': String(bar.height) }" />
-                  </span>
-                  <span class="landing-filter-bar-label">周{{ bar.weekday }}</span>
-                </button>
+                  <defs>
+                    <linearGradient id="landingFilterFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <line
+                    v-for="y in demoFilterChart.grid"
+                    :key="y"
+                    x1="0"
+                    :x2="demoFilterChart.width"
+                    :y1="y"
+                    :y2="y"
+                    stroke="var(--divider)"
+                    stroke-width="1"
+                  />
+                  <line
+                    :x1="demoFilterChart.active.x"
+                    :x2="demoFilterChart.active.x"
+                    :y1="demoFilterChart.active.y"
+                    :y2="demoFilterChart.height - 12"
+                    stroke="var(--accent)"
+                    stroke-opacity="0.35"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 4"
+                  />
+                  <path :d="demoFilterChart.area" fill="url(#landingFilterFill)" />
+                  <path
+                    :d="demoFilterChart.line"
+                    fill="none"
+                    stroke="var(--accent)"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <circle
+                    v-for="(c, index) in demoFilterChart.coords"
+                    :key="index"
+                    :cx="c.x"
+                    :cy="c.y"
+                    :r="c.active ? 6 : 4"
+                    fill="var(--surface)"
+                    stroke="var(--accent)"
+                    stroke-width="2.5"
+                  />
+                  <text
+                    :x="demoFilterChart.active.x"
+                    :y="demoFilterChart.active.y - 14"
+                    text-anchor="middle"
+                    fill="var(--text)"
+                    font-size="15"
+                    font-weight="600"
+                    font-family="var(--font)"
+                  >
+                    {{ demoFilterChart.active.total.toLocaleString("zh-CN") }}
+                  </text>
+                </svg>
+                <div class="landing-filter-line-labels" aria-hidden="true">
+                  <span
+                    v-for="(bar, index) in demoFilterBars"
+                    :key="bar.day"
+                    :data-active="demoFilterChart.coords[index].active ? 'yes' : 'no'"
+                  >周{{ bar.weekday }}</span>
+                </div>
+                <div class="landing-filter-line-hits" @mouseleave="demoFilterHover = -1">
+                  <button
+                    v-for="(bar, index) in demoFilterBars"
+                    :key="bar.day"
+                    type="button"
+                    :aria-label="`${bar.day}：${bar.total.toLocaleString('zh-CN')} 次`"
+                    :aria-pressed="bar.active"
+                    @click="demoFilterIndex = index"
+                    @mouseenter="demoFilterHover = index"
+                    @focus="demoFilterHover = index"
+                    @blur="demoFilterHover = -1"
+                  />
+                </div>
               </div>
             </div>
             <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
@@ -662,8 +775,15 @@ onUnmounted(() => {
           :style="{ '--reveal-delay': `${60 + index * 80}ms` }"
           :data-state="item.status"
         >
-          <strong>{{ item.name }}</strong>
-          <span class="landing-platform-status">{{ item.label }}</span>
+          <span class="landing-platform-icon" aria-hidden="true">
+            <PlatformIcon :platform="item.id" :size="26" />
+          </span>
+          <span class="landing-platform-copy">
+            <strong>{{ item.name }}</strong>
+            <span class="landing-platform-status">
+              <i aria-hidden="true" />{{ item.label }}
+            </span>
+          </span>
         </li>
       </ul>
       <div
@@ -672,7 +792,7 @@ onUnmounted(() => {
         data-reveal
         style="--reveal-delay: 280ms"
       >
-        <a class="landing-btn-primary" :href="CLIENT_DOWNLOAD_URL">下载客户端</a>
+        <a class="landing-btn-secondary" :href="CLIENT_DOWNLOAD_URL">下载客户端</a>
       </div>
     </section>
 

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { KEYBOARD_ROWS } from "../keyboardLayout.js";
 import { formatNumber } from "../api.js";
+import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   counts: { type: Array, default: () => [] },
@@ -64,7 +65,7 @@ const selectedLabel = computed(() => {
         已选 <strong>{{ selectedLabel }}</strong>
       </span>
       <span>
-        今日 <strong>{{ formatNumber(selectedCount ?? 0) }}</strong> 次
+        今日 <strong><AnimatedNumber :value="selectedCount ?? 0" /></strong> 次
       </span>
     </div>
   </div>

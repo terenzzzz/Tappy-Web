@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { formatNumber } from "../api.js";
+import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   items: { type: Array, default: () => [] }
@@ -76,7 +76,7 @@ const rowCount = computed(() => Math.max(1, Math.ceil(rest.value.length / 2)));
             </span>
             <span v-else class="podium-medal">{{ slot.rank }}</span>
             <span class="podium-key">{{ slot.item.keyName }}</span>
-            <span class="podium-count">{{ formatNumber(slot.item.count) }}</span>
+            <span class="podium-count"><AnimatedNumber :value="slot.item.count" /></span>
           </div>
           <div class="podium-block">
             <span class="podium-block-label">{{ slot.rank === 1 ? "冠军" : slot.rank === 2 ? "亚军" : "季军" }}</span>
@@ -99,7 +99,7 @@ const rowCount = computed(() => Math.max(1, Math.ceil(rest.value.length / 2)));
         >
           <span class="rank">{{ row.rank }}</span>
           <span class="key-name">{{ row.item.keyName }}</span>
-          <span class="count">{{ formatNumber(row.item.count) }}</span>
+          <span class="count"><AnimatedNumber :value="row.item.count" /></span>
         </li>
       </ol>
     </template>
