@@ -192,6 +192,29 @@ const demoSpark = (() => {
   return { width, height, line, area };
 })();
 
+const demoLeaderboard = {
+  day: [
+    { name: "keycap_ninja", anonymous: false, total: 18420 },
+    { name: "匿名用户 #7F3A", anonymous: true, total: 16980 },
+    { name: "匿名用户 #C21B", anonymous: true, total: 16670, isMe: true },
+    { name: "mech_writer", anonymous: false, total: 12350 },
+    { name: "匿名用户 #09D4", anonymous: true, total: 9810 }
+  ],
+  week: [
+    { name: "匿名用户 #7F3A", anonymous: true, total: 121400 },
+    { name: "keycap_ninja", anonymous: false, total: 118260 },
+    { name: "mech_writer", anonymous: false, total: 97530 },
+    { name: "匿名用户 #C21B", anonymous: true, total: 85830, isMe: true },
+    { name: "匿名用户 #09D4", anonymous: true, total: 66240 }
+  ]
+};
+const demoLbPeriod = ref("day");
+const demoLbRows = computed(() => {
+  const rows = demoLeaderboard[demoLbPeriod.value];
+  const top = rows[0].total;
+  return rows.map((row, index) => ({ ...row, rank: index + 1, share: row.total / top }));
+});
+
 const features = [
   {
     id: "devices",
@@ -222,6 +245,11 @@ const features = [
     id: "trend",
     title: "每日趋势",
     body: "按天回顾总按键量变化，对比今天和过去一周的输入节奏。"
+  },
+  {
+    id: "leaderboard",
+    title: "排行榜",
+    body: "自愿加入，和其他用户比较今天或近 7 天的按键次数。默认不参与，可选匿名显示，随时退出。"
   }
 ];
 
@@ -398,6 +426,7 @@ onUnmounted(() => {
           <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
           <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
           <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
+          <a href="#leaderboard" @click="scrollToSection($event, 'leaderboard')">排行榜</a>
           <a
             class="ghost-btn landing-github-btn"
             :href="GITHUB_URL"
@@ -613,6 +642,7 @@ onUnmounted(() => {
       <div class="landing-feature-blocks">
         <article
           v-for="(item, index) in features"
+          :id="item.id === 'leaderboard' ? 'leaderboard' : undefined"
           :key="item.id"
           class="landing-feature-block"
           data-reveal
@@ -627,8 +657,8 @@ onUnmounted(() => {
 
           <div
             class="landing-feature-preview"
-            :class="{ 'is-interactive': item.id === 'devices' || item.id === 'filter' }"
-            :aria-hidden="item.id === 'devices' || item.id === 'filter' ? undefined : 'true'"
+            :class="{ 'is-interactive': ['devices', 'filter', 'leaderboard'].includes(item.id) }"
+            :aria-hidden="['devices', 'filter', 'leaderboard'].includes(item.id) ? undefined : 'true'"
           >
             <div v-if="item.id === 'devices'" class="landing-devices-preview">
               <div class="landing-device-switch" role="group" aria-label="预览设备筛选">
@@ -802,6 +832,47 @@ onUnmounted(() => {
             </div>
             <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
               <KeyboardHeatmap :counts="demoCounts" />
+            </div>
+            <div v-else-if="item.id === 'leaderboard'" class="panel landing-lb-preview">
+              <div class="landing-lb-head">
+                <span>按键排行榜 · 示例</span>
+                <div class="segmented" role="group" aria-label="预览排行榜时间范围">
+                  <button
+                    type="button"
+                    :aria-pressed="demoLbPeriod === 'day'"
+                    @click="demoLbPeriod = 'day'"
+                  >
+                    今天
+                  </button>
+                  <button
+                    type="button"
+                    :aria-pressed="demoLbPeriod === 'week'"
+                    @click="demoLbPeriod = 'week'"
+                  >
+                    7 天
+                  </button>
+                </div>
+              </div>
+              <ol class="leaderboard-list">
+                <li
+                  v-for="row in demoLbRows"
+                  :key="`${demoLbPeriod}-${row.name}`"
+                  :class="{ 'is-me': row.isMe, [`is-top-${row.rank}`]: row.rank <= 3 }"
+                >
+                  <span class="leaderboard-rank">{{ row.rank }}</span>
+                  <span class="leaderboard-name">
+                    <span class="leaderboard-name-text" :class="{ 'is-anon': row.anonymous }">
+                      {{ row.name }}
+                    </span>
+                    <em v-if="row.isMe" class="leaderboard-me-tag">我</em>
+                  </span>
+                  <span class="leaderboard-bar" aria-hidden="true">
+                    <i :style="{ '--p': String(row.share) }" />
+                  </span>
+                  <span class="leaderboard-count"><AnimatedNumber :value="row.total" /></span>
+                </li>
+              </ol>
+              <a class="landing-lb-link" href="/leaderboard">查看排行榜 →</a>
             </div>
             <TopList v-else-if="item.id === 'toplist'" :items="demoTopKeys" />
             <ComboList v-else-if="item.id === 'combos'" :items="demoCombos" />

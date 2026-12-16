@@ -376,6 +376,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
           </a>
         </div>
         <div class="topbar-actions">
+          <a class="ghost-btn" href="/leaderboard">排行榜</a>
           <a
             class="ghost-btn status-nav-btn"
             :data-tone="healthTone"

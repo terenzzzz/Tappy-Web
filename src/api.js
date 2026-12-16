@@ -225,6 +225,39 @@ export function fetchKeyHistory(keyCode, from, to, deviceId) {
   return getJSON(`/api/key/${keyCode}/history?${params}`);
 }
 
+export function fetchCurrentUser() {
+  return getJSON("/api/v1/users/current");
+}
+
+/** period: "day" | "week" (last 7 days ending at `day`). */
+export function fetchLeaderboard(period = "day", day = todayISO(), limit = 50) {
+  const params = new URLSearchParams({ period, day, limit: String(limit) });
+  return getJSON(`/api/v1/leaderboard?${params}`);
+}
+
+/** Partial update: { optIn?: boolean, anonymous?: boolean }. */
+export async function updateLeaderboardSettings({ optIn, anonymous }) {
+  const body = {};
+  if (typeof optIn === "boolean") body.opt_in = optIn;
+  if (typeof anonymous === "boolean") body.anonymous = anonymous;
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}/api/v1/users/current/leaderboard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify(body)
+    });
+  } catch (err) {
+    throw new Error(humanizeError(err));
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || `请求失败（${res.status}）`);
+  }
+  return data.leaderboard;
+}
+
 async function postAuth(path, body) {
   let res;
   try {

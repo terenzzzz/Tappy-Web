@@ -1,7 +1,13 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { fetchApiKey, fetchDevices, humanizeError, rotateApiKey } from "../api.js";
-import { API_BASE_URL } from "../config.js";
+import {
+  fetchApiKey,
+  fetchCurrentUser,
+  fetchDevices,
+  humanizeError,
+  rotateApiKey,
+  updateLeaderboardSettings
+} from "../api.js";
 import { loadSettings, logout, saveSettings } from "../settings.js";
 import { showToast } from "../toast.js";
 import { deviceTitle, formatLastSeen, isDeviceOnline, platformLabel } from "../devices.js";
@@ -11,7 +17,7 @@ const props = defineProps({
   open: { type: Boolean, required: true }
 });
 
-const emit = defineEmits(["close", "saved", "logout"]);
+const emit = defineEmits(["close", "saved", "logout", "leaderboard-changed"]);
 
 const apiKey = ref(loadSettings().apiKey);
 const visible = ref(false);
@@ -56,6 +62,51 @@ async function loadDevices() {
   }
 }
 
+const email = ref("");
+const lbOptIn = ref(false);
+const lbAnonymous = ref(true);
+const lbLoading = ref(false);
+const lbBusy = ref(false);
+const lbError = ref("");
+
+async function loadLeaderboardSettings() {
+  if (!current.value.token) return;
+  lbLoading.value = true;
+  lbError.value = "";
+  try {
+    const me = await fetchCurrentUser();
+    email.value = me.email || "";
+    lbOptIn.value = Boolean(me.leaderboard?.opt_in);
+    lbAnonymous.value = me.leaderboard?.anonymous !== false;
+  } catch (err) {
+    lbError.value = humanizeError(err, "排行榜设置加载失败");
+  } finally {
+    lbLoading.value = false;
+  }
+}
+
+/** Toggles save immediately; roll back the switch if the request fails. */
+async function changeLeaderboard(patch) {
+  if (lbBusy.value || lbLoading.value) return;
+  const prev = { optIn: lbOptIn.value, anonymous: lbAnonymous.value };
+  if (patch.optIn !== undefined) lbOptIn.value = patch.optIn;
+  if (patch.anonymous !== undefined) lbAnonymous.value = patch.anonymous;
+  lbBusy.value = true;
+  lbError.value = "";
+  try {
+    const saved = await updateLeaderboardSettings(patch);
+    lbOptIn.value = Boolean(saved.opt_in);
+    lbAnonymous.value = saved.anonymous !== false;
+    emit("leaderboard-changed");
+  } catch (err) {
+    lbOptIn.value = prev.optIn;
+    lbAnonymous.value = prev.anonymous;
+    lbError.value = humanizeError(err, "保存失败");
+  } finally {
+    lbBusy.value = false;
+  }
+}
+
 /** Hidden state always shows password dots; never the raw key or a key-like placeholder. */
 const maskedDisplay = computed(() => {
   if (visible.value) return apiKey.value;
@@ -74,6 +125,7 @@ watch(
     messageTone.value = "ok";
     confirmRotate.value = false;
     loadDevices();
+    loadLeaderboardSettings();
 
     // Prefetch so the password field shows mask dots instead of the placeholder.
     if (!apiKey.value && current.value.token) {
@@ -212,12 +264,12 @@ function handleLogout() {
       </div>
 
       <div class="settings-meta">
-        <div class="settings-meta-item">
-          <span class="settings-meta-label">后端</span>
-          <code class="settings-meta-value">{{ API_BASE_URL }}</code>
+        <div v-if="email" class="settings-meta-item">
+          <span class="settings-meta-label">邮箱</span>
+          <span class="settings-meta-value">{{ email }}</span>
         </div>
         <div v-if="current.username" class="settings-meta-item">
-          <span class="settings-meta-label">账号</span>
+          <span class="settings-meta-label">用户名</span>
           <span class="settings-meta-value">{{ current.username }}</span>
         </div>
       </div>
@@ -339,6 +391,56 @@ function handleLogout() {
             </span>
           </li>
         </ul>
+      </section>
+
+      <section v-if="current.token" class="settings-section settings-leaderboard">
+        <div class="settings-field-head">
+          <span class="settings-devices-title">排行榜</span>
+        </div>
+        <div class="settings-switch-row">
+          <span class="settings-switch-copy">
+            <strong id="lb-optin-label">参与排行榜</strong>
+            <span>与其他参与者比较当天和近 7 天的按键次数</span>
+          </span>
+          <button
+            type="button"
+            class="settings-switch"
+            role="switch"
+            :aria-checked="lbOptIn"
+            aria-labelledby="lb-optin-label"
+            :disabled="lbLoading || lbBusy"
+            @click="changeLeaderboard({ optIn: !lbOptIn })"
+          >
+            <i aria-hidden="true" />
+          </button>
+        </div>
+        <div class="settings-switch-row" :class="{ 'is-muted': !lbOptIn }">
+          <span class="settings-switch-copy">
+            <strong id="lb-anon-label">匿名显示</strong>
+            <span>
+              {{
+                lbAnonymous
+                  ? "榜单中显示为「匿名用户 #XXXX」，不会暴露用户名"
+                  : "榜单中将公开显示你的用户名"
+              }}
+            </span>
+          </span>
+          <button
+            type="button"
+            class="settings-switch"
+            role="switch"
+            :aria-checked="lbAnonymous"
+            aria-labelledby="lb-anon-label"
+            :disabled="lbLoading || lbBusy"
+            @click="changeLeaderboard({ anonymous: !lbAnonymous })"
+          >
+            <i aria-hidden="true" />
+          </button>
+        </div>
+        <p v-if="lbError" class="settings-msg is-error">{{ lbError }}</p>
+        <p v-else class="settings-hint">
+          默认不参与。仅公开按键总次数，不包含具体按键内容，随时可关闭。
+        </p>
       </section>
 
       <div class="settings-footer">
