@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { CLIENT_DOWNLOAD_URL } from "../config.js";
+import { MACOS_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
 import SiteFooter from "./SiteFooter.vue";
 
@@ -36,8 +36,8 @@ const platforms = [
     id: "macos",
     name: "macOS",
     available: true,
-    href: CLIENT_DOWNLOAD_URL,
-    actionLabel: "下载客户端",
+    href: MACOS_DOWNLOAD_URL,
+    actionLabel: "下载 macOS 版（.dmg）",
     steps: [
       "下载并安装官方 macOS 客户端，然后打开应用。",
       "在顶部状态栏找到 Tappy 图标，点击后在菜单中选择「配置 API Key」。",
@@ -48,10 +48,10 @@ const platforms = [
     id: "windows",
     name: "Windows",
     available: true,
-    href: CLIENT_DOWNLOAD_URL,
-    actionLabel: "下载客户端",
+    href: WINDOWS_DOWNLOAD_URL,
+    actionLabel: "下载 Windows 版（.exe）",
     steps: [
-      "从发布页下载并安装官方 Windows 客户端，然后打开应用。",
+      "下载并安装官方 Windows 客户端，然后打开应用。",
       "在系统托盘找到 Tappy 图标，点击打开菜单。",
       "点击「配置 API Key」，勾选「启用云同步」，填写 API Key，保存即可开始采集与同步。"
     ]

@@ -4,17 +4,22 @@ export const API_BASE_URL = (
 ).replace(/\/$/, "");
 
 const DEFAULT_CLIENT_DOWNLOAD_URL = "https://github.com/terenzzzz/Tappy/releases";
+const DEFAULT_MACOS_DOWNLOAD_URL =
+  "https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy-1.0.0.dmg";
+const DEFAULT_WINDOWS_DOWNLOAD_URL =
+  "https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy_1.0.0_x64-setup.exe";
 
-/** Unified client download / releases page. */
+/** Releases page (all versions / platforms). */
 export const CLIENT_DOWNLOAD_URL = String(
-  import.meta.env.VITE_CLIENT_DOWNLOAD_URL ||
-    import.meta.env.VITE_MACOS_DOWNLOAD_URL ||
-    import.meta.env.VITE_WINDOWS_DOWNLOAD_URL ||
-    DEFAULT_CLIENT_DOWNLOAD_URL
+  import.meta.env.VITE_CLIENT_DOWNLOAD_URL || DEFAULT_CLIENT_DOWNLOAD_URL
 ).trim();
 
-/** @deprecated Prefer CLIENT_DOWNLOAD_URL */
-export const MACOS_DOWNLOAD_URL = CLIENT_DOWNLOAD_URL;
+/** Direct installer download for macOS (.dmg). */
+export const MACOS_DOWNLOAD_URL = String(
+  import.meta.env.VITE_MACOS_DOWNLOAD_URL || DEFAULT_MACOS_DOWNLOAD_URL
+).trim();
 
-/** @deprecated Prefer CLIENT_DOWNLOAD_URL */
-export const WINDOWS_DOWNLOAD_URL = CLIENT_DOWNLOAD_URL;
+/** Direct installer download for Windows (.exe). */
+export const WINDOWS_DOWNLOAD_URL = String(
+  import.meta.env.VITE_WINDOWS_DOWNLOAD_URL || DEFAULT_WINDOWS_DOWNLOAD_URL
+).trim();

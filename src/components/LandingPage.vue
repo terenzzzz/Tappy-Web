@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { offsetDay, probeSystemStatus, todayISO } from "../api.js";
-import { CLIENT_DOWNLOAD_URL } from "../config.js";
+import { MACOS_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import ComboList from "./ComboList.vue";
@@ -243,13 +243,27 @@ const steps = [
 const GITHUB_URL = "https://github.com/terenzzzz/Tappy";
 
 const platforms = [
-  { id: "macos", name: "macOS", status: "on", label: "已支持" },
-  { id: "windows", name: "Windows", status: "on", label: "已支持" },
-  { id: "linux", name: "Linux", status: "soon", label: "即将推出" }
+  {
+    id: "macos",
+    name: "macOS",
+    status: "on",
+    label: "已支持",
+    href: MACOS_DOWNLOAD_URL,
+    action: "下载 .dmg"
+  },
+  {
+    id: "windows",
+    name: "Windows",
+    status: "on",
+    label: "已支持",
+    href: WINDOWS_DOWNLOAD_URL,
+    action: "下载 .exe"
+  },
+  { id: "linux", name: "Linux", status: "soon", label: "即将推出", href: "", action: "敬请期待" }
 ];
 
+
 const loggedIn = computed(() => isLoggedIn());
-const hasClientDownload = computed(() => Boolean(CLIENT_DOWNLOAD_URL));
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
 const primaryLabel = computed(() => (loggedIn.value ? "进入仪表盘" : "立即体验"));
 const navScrolled = ref(false);
@@ -381,9 +395,9 @@ onUnmounted(() => {
           <span class="brand">Tappy</span>
         </a>
         <nav class="landing-nav-links" aria-label="页面导航">
-          <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
           <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
           <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
+          <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
           <a
             class="ghost-btn landing-github-btn"
             :href="GITHUB_URL"
@@ -424,9 +438,9 @@ onUnmounted(() => {
           <div class="landing-cta landing-rise" style="--rise-delay: 240ms">
             <a class="landing-btn-primary" :href="primaryHref">{{ primaryLabel }}</a>
             <a
-              v-if="hasClientDownload"
               class="landing-btn-secondary"
-              :href="CLIENT_DOWNLOAD_URL"
+              href="#install"
+              @click="scrollToSection($event, 'install')"
             >
               下载客户端
             </a>
@@ -527,6 +541,72 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="how" class="landing-section landing-how">
+      <div class="landing-section-head" data-reveal>
+        <h2>三步开始</h2>
+      </div>
+      <ol class="landing-steps">
+        <li
+          v-for="(item, index) in steps"
+          :key="item.title"
+          data-reveal
+          :style="{ '--reveal-delay': `${80 + index * 90}ms` }"
+        >
+          <div class="landing-step-top">
+            <span class="landing-step-num" aria-hidden="true">
+              {{ String(index + 1).padStart(2, "0") }}
+            </span>
+            <span v-if="index < steps.length - 1" class="landing-step-line" aria-hidden="true" />
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.body }}</p>
+        </li>
+      </ol>
+      <div class="landing-how-cta" data-reveal style="--reveal-delay: 280ms">
+        <a class="landing-btn-secondary" href="/guide">查看详细教程</a>
+      </div>
+    </section>
+
+    <section id="install" class="landing-section landing-platforms">
+      <div class="landing-section-head" data-reveal>
+        <h2>平台支持</h2>
+        <p>同一账号可在多台设备同步；选择你的系统，一键下载对应安装包。</p>
+      </div>
+      <ul class="landing-platform-row">
+        <li
+          v-for="(item, index) in platforms"
+          :key="item.id"
+          data-reveal
+          :style="{ '--reveal-delay': `${60 + index * 80}ms` }"
+          :data-state="item.status"
+        >
+          <span class="landing-platform-icon" aria-hidden="true">
+            <PlatformIcon :platform="item.id" :size="26" />
+          </span>
+          <span class="landing-platform-copy">
+            <strong>{{ item.name }}</strong>
+            <span class="landing-platform-status">
+              <i aria-hidden="true" />{{ item.label }}
+            </span>
+          </span>
+          <a
+            v-if="item.href"
+            class="landing-platform-dl"
+            :href="item.href"
+            :aria-label="`下载 ${item.name} 客户端`"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16" />
+            </svg>
+            {{ item.action }}
+          </a>
+          <span v-else class="landing-platform-dl is-disabled" aria-disabled="true">
+            {{ item.action }}
+          </span>
+        </li>
+      </ul>
     </section>
 
     <section id="features" class="landing-section">
@@ -733,66 +813,6 @@ onUnmounted(() => {
             />
           </div>
         </article>
-      </div>
-    </section>
-
-    <section id="how" class="landing-section landing-how">
-      <div class="landing-section-head" data-reveal>
-        <h2>三步开始</h2>
-      </div>
-      <ol class="landing-steps">
-        <li
-          v-for="(item, index) in steps"
-          :key="item.title"
-          data-reveal
-          :style="{ '--reveal-delay': `${80 + index * 90}ms` }"
-        >
-          <div class="landing-step-top">
-            <span class="landing-step-num" aria-hidden="true">
-              {{ String(index + 1).padStart(2, "0") }}
-            </span>
-            <span v-if="index < steps.length - 1" class="landing-step-line" aria-hidden="true" />
-          </div>
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.body }}</p>
-        </li>
-      </ol>
-      <div class="landing-how-cta" data-reveal style="--reveal-delay: 280ms">
-        <a class="landing-btn-secondary" href="/guide">查看详细教程</a>
-      </div>
-    </section>
-
-    <section id="install" class="landing-section landing-platforms">
-      <div class="landing-section-head" data-reveal>
-        <h2>平台支持</h2>
-        <p>同一账号可在多台设备同步；客户端统一从发布页下载，按系统选择对应安装包。</p>
-      </div>
-      <ul class="landing-platform-row">
-        <li
-          v-for="(item, index) in platforms"
-          :key="item.id"
-          data-reveal
-          :style="{ '--reveal-delay': `${60 + index * 80}ms` }"
-          :data-state="item.status"
-        >
-          <span class="landing-platform-icon" aria-hidden="true">
-            <PlatformIcon :platform="item.id" :size="26" />
-          </span>
-          <span class="landing-platform-copy">
-            <strong>{{ item.name }}</strong>
-            <span class="landing-platform-status">
-              <i aria-hidden="true" />{{ item.label }}
-            </span>
-          </span>
-        </li>
-      </ul>
-      <div
-        v-if="hasClientDownload"
-        class="landing-platforms-cta"
-        data-reveal
-        style="--reveal-delay: 280ms"
-      >
-        <a class="landing-btn-secondary" :href="CLIENT_DOWNLOAD_URL">下载客户端</a>
       </div>
     </section>
 

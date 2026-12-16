@@ -3577,9 +3577,10 @@ code.settings-meta-value {
 }
 
 .landing-platform-row li {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 18px 16px;
   padding: 20px 22px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -3591,6 +3592,43 @@ code.settings-meta-value {
 .landing-platform-row li[data-state="on"]:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--divider));
+}
+
+.landing-platform-dl {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 980px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease,
+    transform 160ms ease;
+}
+
+a.landing-platform-dl:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+a.landing-platform-dl:active {
+  transform: scale(0.98);
+}
+
+.landing-platform-dl.is-disabled {
+  color: var(--text-secondary);
+  background: var(--bg);
+  border-style: dashed;
+  font-weight: 500;
+  cursor: default;
 }
 
 .landing-platform-icon {
@@ -3663,10 +3701,6 @@ code.settings-meta-value {
   .landing-platform-row li[data-state="soon"] .landing-platform-status {
     color: var(--text-secondary);
   }
-}
-
-.landing-platforms-cta {
-  margin-top: 32px;
 }
 
 .landing-final {

@@ -97,7 +97,14 @@ VITE_API_BASE_URL=http://127.0.0.1:3847
 
 「平台支持」以卡片形式展示 macOS / Windows（已支持）与 Linux（即将推出）。顶部导航栏与首屏按钮区均有 GitHub 入口，指向 `https://github.com/terenzzzz/Tappy`（常量 `GITHUB_URL` 位于 `LandingPage.vue`）。
 
-客户端统一从发布页下载，默认指向：`https://github.com/terenzzzz/Tappy/releases`，可用 `VITE_CLIENT_DOWNLOAD_URL` 覆盖（旧的 `VITE_MACOS_DOWNLOAD_URL` / `VITE_WINDOWS_DOWNLOAD_URL` 仍作为兜底）。
+客户端下载分平台直链（默认指向 GitHub Release v1.0.0）：
+
+| 平台 | 默认地址 | 环境变量覆盖 |
+|------|----------|--------------|
+| macOS | `https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy-1.0.0.dmg` | `VITE_MACOS_DOWNLOAD_URL` |
+| Windows | `https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy_1.0.0_x64-setup.exe` | `VITE_WINDOWS_DOWNLOAD_URL` |
+
+首页「平台支持」卡片里 macOS / Windows 各有独立下载按钮；首屏「下载客户端」按钮点击后平滑滚动到「平台支持」区块。使用教程页的下载按钮同样分平台。发新版本时改上述变量（或 `src/config.js` 默认值）即可。
 
 ## 目录说明
 
