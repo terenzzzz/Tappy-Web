@@ -258,6 +258,32 @@ export async function updateLeaderboardSettings({ optIn, anonymous }) {
   return data.leaderboard;
 }
 
+/** Desktop client login, step 1: returns { redirect_url, expires_in } (needs a web session). */
+export async function authorizeClient({ redirectUri, state, codeChallenge }) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}/api/v1/client_auth`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        redirect_uri: redirectUri,
+        state,
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256"
+      })
+    });
+  } catch (err) {
+    throw new Error(humanizeError(err));
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || data.error || `请求失败（${res.status}）`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 async function postAuth(path, body) {
   let res;
   try {

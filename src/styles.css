@@ -4803,3 +4803,56 @@ a.landing-platform-dl:active {
 .landing-lb-link:hover {
   text-decoration: underline;
 }
+
+/* ---- Connect (desktop client login) ---- */
+.connect-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.connect-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.connect-hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.connect-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+
+.connect-account span {
+  color: var(--text-secondary);
+}
+
+.connect-account strong {
+  font-size: 15px;
+  word-break: break-all;
+}
+
+.connect-cancel {
+  width: 100%;
+  justify-content: center;
+}
+
+.connect-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}

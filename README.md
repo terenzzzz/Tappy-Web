@@ -89,6 +89,10 @@ VITE_API_BASE_URL=http://127.0.0.1:3847
 
 打开 `/guide` 可查看从注册、保存 API Key 到配置客户端与查看仪表盘的说明。
 
+## 客户端网页登录（`/connect`）
+
+桌面客户端可打开 `/connect?redirect_uri=…&state=…&code_challenge=…&code_challenge_method=S256`，用户在网页登录并点「授权」后，API Key 会自动交给本机客户端，无需手动复制。手动填写 API Key 的方式不受影响，两种方式并存。协议参数与对接步骤见后端 README 的「客户端网页登录」一节。
+
 ## 落地页
 
 未登录访问 `/`（或 `/product`）会看到产品介绍落地页，含功能说明与登录 / 下载客户端入口。登录页为 `/login`；登录后访问 `/` 进入仪表盘。

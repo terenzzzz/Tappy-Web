@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import App from "./App.vue";
+import ConnectPage from "./components/ConnectPage.vue";
 import LeaderboardPage from "./components/LeaderboardPage.vue";
 import LandingPage from "./components/LandingPage.vue";
 import LoginPage from "./components/LoginPage.vue";
@@ -13,6 +14,7 @@ const routes = {
   "/": LandingPage,
   "/dashboard": App,
   "/login": LoginPage,
+  "/connect": ConnectPage,
   "/leaderboard": LeaderboardPage,
   "/status": StatusPage,
   "/guide": TutorialPage,
