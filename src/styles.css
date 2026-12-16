@@ -1973,6 +1973,120 @@ code.settings-meta-value {
   gap: 10px;
 }
 
+.settings-devices {
+  padding-top: 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.settings-devices-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-devices-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-device-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 208px;
+  overflow-y: auto;
+}
+
+.settings-device {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.settings-device-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-device-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-device-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-device-copy span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.settings-device-seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.settings-device-seen i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+}
+
+.settings-device-seen.is-online {
+  color: #1f9d55;
+}
+
+.settings-device-seen.is-online i {
+  background: #30b566;
+}
+
+@media (max-width: 420px) {
+  .settings-device {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .settings-device-seen {
+    grid-column: 2;
+  }
+}
+
 .settings-field {
   margin-bottom: 0;
 }

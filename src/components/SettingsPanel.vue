@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref, watch } from "vue";
-import { fetchApiKey, humanizeError, rotateApiKey } from "../api.js";
+import { fetchApiKey, fetchDevices, humanizeError, rotateApiKey } from "../api.js";
 import { API_BASE_URL } from "../config.js";
 import { loadSettings, logout, saveSettings } from "../settings.js";
 import { showToast } from "../toast.js";
+import { deviceTitle, formatLastSeen, isDeviceOnline, platformLabel } from "../devices.js";
+import PlatformIcon from "./PlatformIcon.vue";
 
 const props = defineProps({
   open: { type: Boolean, required: true }
@@ -20,6 +22,39 @@ const revealing = ref(false);
 const confirmRotate = ref(false);
 
 const current = computed(() => loadSettings());
+
+const devices = ref([]);
+const devicesLoading = ref(false);
+const devicesError = ref("");
+
+const deviceRows = computed(() =>
+  devices.value.map((d) => ({
+    id: d.deviceId,
+    title: deviceTitle(d),
+    platform: platformLabel(d.platform),
+    platformRaw: String(d.platform || ""),
+    lastSeen: formatLastSeen(d.lastSeenAt),
+    online: isDeviceOnline(d.lastSeenAt)
+  }))
+);
+
+async function loadDevices() {
+  if (!current.value.token) {
+    devices.value = [];
+    return;
+  }
+  devicesLoading.value = true;
+  devicesError.value = "";
+  try {
+    const res = await fetchDevices();
+    devices.value = Array.isArray(res.devices) ? res.devices : [];
+  } catch (err) {
+    devices.value = [];
+    devicesError.value = humanizeError(err, "设备列表加载失败");
+  } finally {
+    devicesLoading.value = false;
+  }
+}
 
 /** Hidden state always shows password dots; never the raw key or a key-like placeholder. */
 const maskedDisplay = computed(() => {
@@ -38,6 +73,7 @@ watch(
     message.value = null;
     messageTone.value = "ok";
     confirmRotate.value = false;
+    loadDevices();
 
     // Prefetch so the password field shows mask dots instead of the placeholder.
     if (!apiKey.value && current.value.token) {
@@ -256,6 +292,53 @@ function handleLogout() {
         </p>
 
         <a class="settings-guide-link" href="/guide">查看使用教程</a>
+      </section>
+
+      <section v-if="current.token" class="settings-section settings-devices">
+        <div class="settings-field-head">
+          <span class="settings-devices-title">
+            已添加的设备
+            <span v-if="deviceRows.length" class="settings-devices-count">{{ deviceRows.length }}</span>
+          </span>
+        </div>
+        <p v-if="devicesLoading && !deviceRows.length" class="settings-hint">加载中…</p>
+        <p v-else-if="devicesError" class="settings-msg is-error">{{ devicesError }}</p>
+        <p v-else-if="!deviceRows.length" class="settings-hint">
+          还没有设备。在电脑上安装客户端并填入 API Key，首次上报后会自动出现在这里。
+        </p>
+        <ul v-else class="settings-device-list">
+          <li v-for="row in deviceRows" :key="row.id" class="settings-device">
+            <span class="settings-device-icon" aria-hidden="true">
+              <PlatformIcon v-if="row.platformRaw" :platform="row.platformRaw" :size="18" />
+              <svg
+                v-else
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M8 20h8M12 16v4" />
+              </svg>
+            </span>
+            <span class="settings-device-copy">
+              <strong>{{ row.title }}</strong>
+              <span>{{ row.platform || "未知平台" }}</span>
+            </span>
+            <span
+              class="settings-device-seen"
+              :class="{ 'is-online': row.online }"
+              :title="row.online ? '5 分钟内有上报' : undefined"
+            >
+              <i aria-hidden="true" />
+              {{ row.lastSeen || "—" }}
+            </span>
+          </li>
+        </ul>
       </section>
 
       <div class="settings-footer">

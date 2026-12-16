@@ -22,6 +22,7 @@ import {
 } from "./settings.js";
 import ComboList from "./components/ComboList.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
+import { deviceTitle, platformLabel } from "./devices.js";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
 import PlatformIcon from "./components/PlatformIcon.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
@@ -149,25 +150,6 @@ function shortDeviceName(device) {
     : device.deviceId;
 }
 
-const PLATFORM_LABELS = { macos: "macOS", windows: "Windows", linux: "Linux" };
-
-function platformLabel(platform) {
-  const raw = String(platform || "").trim();
-  if (!raw) return "";
-  return PLATFORM_LABELS[raw.toLowerCase()] || raw;
-}
-
-/** Primary name for a device row (never falls back to the platform). */
-function deviceTitle(device) {
-  if (!device) return "设备";
-  const name = (device.deviceName || "").trim();
-  if (name) return name;
-  if (device.deviceId === "default") return "未知设备";
-  return device.deviceId.length > 12
-    ? `${device.deviceId.slice(0, 10)}…`
-    : device.deviceId;
-}
-
 const deviceShareSegments = computed(() => {
   const rows = deviceTotals.value
     .map((row, index) => {
@@ -199,7 +181,7 @@ const deviceShareSegments = computed(() => {
 });
 
 const showDeviceShare = computed(
-  () => !selectedDevice.value && deviceShareSegments.value.length > 1
+  () => !selectedDevice.value && deviceShareSegments.value.length > 0
 );
 
 function selectDeviceFromShare(deviceId) {
