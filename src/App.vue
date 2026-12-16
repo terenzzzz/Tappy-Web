@@ -21,7 +21,9 @@ import {
   saveSelectedDeviceId
 } from "./settings.js";
 import ComboList from "./components/ComboList.vue";
+import DeviceSelect from "./components/DeviceSelect.vue";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
+import PlatformIcon from "./components/PlatformIcon.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
 import SiteFooter from "./components/SiteFooter.vue";
 import ToastHost from "./components/ToastHost.vue";
@@ -107,9 +109,10 @@ const dateInputRef = ref(null);
 function deviceLabel(device) {
   if (!device) return "全部设备";
   const name = (device.deviceName || "").trim();
-  const platform = (device.platform || "").trim();
+  const platform = platformLabel(device.platform);
   if (name && platform) return `${name} · ${platform}`;
   if (name) return name;
+  if (device.deviceId === "default") return "未知设备";
   if (platform) return `${device.deviceId} · ${platform}`;
   return device.deviceId;
 }
@@ -123,6 +126,15 @@ const heroCountLabel = computed(() => {
   return `${deviceLabel(selectedDeviceMeta.value || { deviceId: selectedDevice.value })} · 按键次数`;
 });
 
+const deviceOptions = computed(() =>
+  devices.value.map((d) => ({
+    value: d.deviceId,
+    title: deviceTitle(d),
+    platform: platformLabel(d.platform),
+    platformRaw: String(d.platform || "")
+  }))
+);
+
 const showDeviceFilter = computed(() => devices.value.length > 0);
 
 function shortDeviceName(device) {
@@ -131,7 +143,26 @@ function shortDeviceName(device) {
   if (name) return name;
   const platform = (device.platform || "").trim();
   if (platform) return platform;
-  if (device.deviceId === "default") return "未标注";
+  if (device.deviceId === "default") return "未知设备";
+  return device.deviceId.length > 12
+    ? `${device.deviceId.slice(0, 10)}…`
+    : device.deviceId;
+}
+
+const PLATFORM_LABELS = { macos: "macOS", windows: "Windows", linux: "Linux" };
+
+function platformLabel(platform) {
+  const raw = String(platform || "").trim();
+  if (!raw) return "";
+  return PLATFORM_LABELS[raw.toLowerCase()] || raw;
+}
+
+/** Primary name for a device row (never falls back to the platform). */
+function deviceTitle(device) {
+  if (!device) return "设备";
+  const name = (device.deviceName || "").trim();
+  if (name) return name;
+  if (device.deviceId === "default") return "未知设备";
   return device.deviceId.length > 12
     ? `${device.deviceId.slice(0, 10)}…`
     : device.deviceId;
@@ -146,7 +177,9 @@ const deviceShareSegments = computed(() => {
         };
       return {
         deviceId: row.deviceId,
-        name: shortDeviceName(meta),
+        name: deviceTitle(meta),
+        platform: platformLabel(meta.platform),
+        platformRaw: String(meta.platform || ""),
         total: Number(row.total) || 0,
         color: DEVICE_SHARE_COLORS[index % DEVICE_SHARE_COLORS.length]
       };
@@ -168,12 +201,6 @@ const deviceShareSegments = computed(() => {
 const showDeviceShare = computed(
   () => !selectedDevice.value && deviceShareSegments.value.length > 1
 );
-
-function onDeviceChange(e) {
-  const value = String(e.target.value || "").trim();
-  selectedDevice.value = value;
-  saveSelectedDeviceId(value);
-}
 
 function selectDeviceFromShare(deviceId) {
   const value = String(deviceId || "").trim();
@@ -458,24 +485,12 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
               <span class="date-nav-chevron" aria-hidden="true">›</span>
             </button>
           </div>
-          <label v-if="showDeviceFilter" class="device-select-wrap">
-            <span class="visually-hidden">按设备筛选</span>
-            <select
-              class="device-select"
-              :value="selectedDevice"
-              aria-label="按设备筛选"
-              @change="onDeviceChange"
-            >
-              <option value="">全部设备</option>
-              <option
-                v-for="device in devices"
-                :key="device.deviceId"
-                :value="device.deviceId"
-              >
-                {{ deviceLabel(device) }}
-              </option>
-            </select>
-          </label>
+          <DeviceSelect
+            v-if="showDeviceFilter"
+            :model-value="selectedDevice"
+            :options="deviceOptions"
+            @update:model-value="selectDeviceFromShare"
+          />
           <button
             v-if="!isToday"
             type="button"
@@ -488,55 +503,33 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         <div class="hero-stat">
           <span class="hero-label">{{ heroCountLabel }}</span>
           <p class="hero-value">{{ formatNumber(summary?.total ?? 0) }}</p>
-          <div v-if="showDeviceShare" class="device-share">
-            <div
-              class="device-share-bar"
-              role="img"
-              :aria-label="
-                deviceShareSegments
-                  .map((s) => `${s.name} ${s.percent}%`)
-                  .join('，')
-              "
-            >
+          <ul v-if="showDeviceShare" class="device-share-list">
+            <li v-for="segment in deviceShareSegments" :key="segment.deviceId">
               <button
-                v-for="segment in deviceShareSegments"
-                :key="segment.deviceId"
                 type="button"
-                class="device-share-seg"
-                :class="{ 'is-compact': segment.share < 0.18 }"
-                :style="{
-                  flexGrow: segment.share,
-                  flexBasis: 0,
-                  background: segment.color
-                }"
+                class="device-share-row"
                 :title="`${segment.name} · ${formatNumber(segment.total)}（${segment.percent}%）`"
                 :aria-label="`查看 ${segment.name}，${formatNumber(segment.total)} 次，占 ${segment.percent}%`"
                 @click="selectDeviceFromShare(segment.deviceId)"
               >
-                <span class="device-share-seg-value">
+                <span class="device-share-copy">
+                  <strong>{{ segment.name }}</strong>
+                  <span v-if="segment.platform" class="device-platform">
+                    <PlatformIcon :platform="segment.platformRaw" />
+                    {{ segment.platform }}
+                  </span>
+                </span>
+                <span
+                  class="device-share-track"
+                  :style="{ '--p': String(segment.share) }"
+                  aria-hidden="true"
+                />
+                <span class="device-share-count">
                   {{ formatNumber(segment.total) }}
                 </span>
               </button>
-            </div>
-            <div class="device-share-legend" role="list">
-              <button
-                v-for="segment in deviceShareSegments"
-                :key="`legend-${segment.deviceId}`"
-                type="button"
-                class="device-share-legend-item"
-                role="listitem"
-                @click="selectDeviceFromShare(segment.deviceId)"
-              >
-                <span
-                  class="device-share-dot"
-                  :style="{ background: segment.color }"
-                  aria-hidden="true"
-                />
-                <span class="device-share-legend-name">{{ segment.name }}</span>
-                <span class="device-share-legend-pct">{{ segment.percent }}%</span>
-              </button>
-            </div>
-          </div>
+            </li>
+          </ul>
         </div>
       </section>
 

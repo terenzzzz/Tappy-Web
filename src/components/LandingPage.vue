@@ -5,6 +5,7 @@ import { CLIENT_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
 import ComboList from "./ComboList.vue";
 import KeyboardHeatmap from "./KeyboardHeatmap.vue";
+import PlatformIcon from "./PlatformIcon.vue";
 import SiteFooter from "./SiteFooter.vue";
 import TopList from "./TopList.vue";
 import TrendChart from "./TrendChart.vue";
@@ -110,6 +111,43 @@ const demoTrendPoints = [0, 1, 2, 3, 4, 5, 6].map((offset, index) => ({
 const demoTrendSum = demoTrendPoints.reduce((sum, item) => sum + item.total, 0);
 const demoTrendPeak = Math.max(...demoTrendPoints.map((item) => item.total));
 
+const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+
+function demoDayParts(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  return { m, d, weekday: WEEKDAYS[new Date(y, m - 1, d).getDay()] };
+}
+
+const demoFilterIndex = ref(demoTrendPoints.length - 1);
+const demoFilterDevice = ref("all");
+const demoFilterDeviceMeta = computed(
+  () => demoDevices.find((item) => item.id === demoFilterDevice.value) || demoDevices[0]
+);
+const demoFilterBars = computed(() =>
+  demoTrendPoints.map((point, index) => {
+    const total = Math.round(point.total * demoFilterDeviceMeta.value.share);
+    return {
+      day: point.day,
+      weekday: demoDayParts(point.day).weekday,
+      total,
+      height: total / demoTrendPeak,
+      active: index === demoFilterIndex.value
+    };
+  })
+);
+const demoFilterActive = computed(() => demoFilterBars.value[demoFilterIndex.value]);
+const demoFilterDayLabel = computed(() => {
+  const { m, d, weekday } = demoDayParts(demoFilterActive.value.day);
+  const label = `${m}月${d}日 · 周${weekday}`;
+  return demoFilterIndex.value === demoTrendPoints.length - 1 ? `${label} · 今天` : label;
+});
+
+function shiftDemoFilterDay(delta) {
+  const next = demoFilterIndex.value + delta;
+  if (next < 0 || next > demoTrendPoints.length - 1) return;
+  demoFilterIndex.value = next;
+}
+
 const demoSpark = (() => {
   const width = 560;
   const height = 96;
@@ -134,6 +172,11 @@ const features = [
     id: "devices",
     title: "多设备同步",
     body: "同一账号一把 API Key，多台电脑各自记账；网页可看合计，也能按设备筛选。"
+  },
+  {
+    id: "filter",
+    title: "按日期 / 设备过滤",
+    body: "切换日期回看任意一天，或只看某一台设备，热力图、高频键与趋势随之同步。"
   },
   {
     id: "heatmap",
@@ -374,7 +417,7 @@ onUnmounted(() => {
                 tabindex="-1"
                 @click="demoActiveDevice = device.id"
               >
-                {{ device.id === "all" ? "全部" : device.platform }}
+                {{ device.name }}
               </button>
             </div>
 
@@ -457,8 +500,8 @@ onUnmounted(() => {
 
           <div
             class="landing-feature-preview"
-            :class="{ 'is-interactive': item.id === 'devices' }"
-            :aria-hidden="item.id === 'devices' ? undefined : 'true'"
+            :class="{ 'is-interactive': item.id === 'devices' || item.id === 'filter' }"
+            :aria-hidden="item.id === 'devices' || item.id === 'filter' ? undefined : 'true'"
           >
             <div v-if="item.id === 'devices'" class="landing-devices-preview">
               <div class="landing-device-switch" role="group" aria-label="预览设备筛选">
@@ -485,7 +528,10 @@ onUnmounted(() => {
                 >
                   <div class="landing-devices-row-copy">
                     <strong>{{ device.name }}</strong>
-                    <span>{{ device.platform }}</span>
+                    <span class="device-platform">
+                      <PlatformIcon :platform="device.platform" />
+                      {{ device.platform }}
+                    </span>
                   </div>
                   <span
                     class="landing-devices-bar"
@@ -497,6 +543,69 @@ onUnmounted(() => {
                   </span>
                 </li>
               </ul>
+            </div>
+            <div v-else-if="item.id === 'filter'" class="landing-filter-preview">
+              <div class="landing-filter-bar">
+                <div class="date-nav" role="group" aria-label="预览日期切换">
+                  <button
+                    type="button"
+                    class="date-nav-btn"
+                    aria-label="前一天"
+                    :disabled="demoFilterIndex === 0"
+                    @click="shiftDemoFilterDay(-1)"
+                  >
+                    <span class="date-nav-chevron" aria-hidden="true">‹</span>
+                  </button>
+                  <span class="date-pill landing-filter-pill">
+                    <span class="date-pill-text">{{ demoFilterDayLabel }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="date-nav-btn"
+                    aria-label="后一天"
+                    :disabled="demoFilterIndex === demoTrendPoints.length - 1"
+                    @click="shiftDemoFilterDay(1)"
+                  >
+                    <span class="date-nav-chevron" aria-hidden="true">›</span>
+                  </button>
+                </div>
+                <div class="device-seg" role="radiogroup" aria-label="预览设备过滤">
+                  <button
+                    v-for="device in demoDevices"
+                    :key="`filter-${device.id}`"
+                    type="button"
+                    class="device-seg-item"
+                    role="radio"
+                    :aria-checked="demoFilterDevice === device.id"
+                    @click="demoFilterDevice = device.id"
+                  >
+                    <PlatformIcon v-if="device.id !== 'all'" :platform="device.platform" :size="14" />
+                    <span>{{ device.name }}</span>
+                  </button>
+                </div>
+              </div>
+              <div class="landing-devices-summary">
+                <span>{{ demoFilterDeviceMeta.name }} · 按键次数</span>
+                <strong>{{ demoFilterActive.total.toLocaleString("zh-CN") }}</strong>
+              </div>
+              <div class="landing-filter-bars" role="group" aria-label="近 7 日按键量">
+                <button
+                  v-for="(bar, index) in demoFilterBars"
+                  :key="bar.day"
+                  type="button"
+                  class="landing-filter-bar-col"
+                  :data-active="bar.active ? 'yes' : 'no'"
+                  :aria-label="`${bar.day}：${bar.total.toLocaleString('zh-CN')} 次`"
+                  :aria-pressed="bar.active"
+                  @click="demoFilterIndex = index"
+                >
+                  <span class="landing-filter-bar-value">{{ bar.total.toLocaleString("zh-CN") }}</span>
+                  <span class="landing-filter-bar-track">
+                    <span class="landing-filter-bar-fill" :style="{ '--h': String(bar.height) }" />
+                  </span>
+                  <span class="landing-filter-bar-label">周{{ bar.weekday }}</span>
+                </button>
+              </div>
             </div>
             <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
               <KeyboardHeatmap :counts="demoCounts" />
