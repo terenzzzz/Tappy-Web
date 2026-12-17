@@ -6,11 +6,15 @@ import { isLoggedIn } from "../settings.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import ComboList from "./ComboList.vue";
 import KeyboardHeatmap from "./KeyboardHeatmap.vue";
+import { detectBrowserPlatform } from "../keyboardLayout.js";
 import PlatformIcon from "./PlatformIcon.vue";
 import GithubIcon from "./GithubIcon.vue";
 import SiteFooter from "./SiteFooter.vue";
 import TopList from "./TopList.vue";
 import TrendChart from "./TrendChart.vue";
+
+// Heatmap preview defaults to the visitor's own OS layout (macOS / Windows / Linux).
+const demoKeyboardPlatform = ref(detectBrowserPlatform() || "macos");
 
 const demoCounts = [
   { keyCode: 0, count: 920 },
@@ -657,8 +661,8 @@ onUnmounted(() => {
 
           <div
             class="landing-feature-preview"
-            :class="{ 'is-interactive': ['devices', 'filter', 'leaderboard'].includes(item.id) }"
-            :aria-hidden="['devices', 'filter', 'leaderboard'].includes(item.id) ? undefined : 'true'"
+            :class="{ 'is-interactive': ['devices', 'filter', 'heatmap', 'leaderboard'].includes(item.id) }"
+            :aria-hidden="['devices', 'filter', 'heatmap', 'leaderboard'].includes(item.id) ? undefined : 'true'"
           >
             <div v-if="item.id === 'devices'" class="landing-devices-preview">
               <div class="landing-device-switch" role="group" aria-label="预览设备筛选">
@@ -831,11 +835,29 @@ onUnmounted(() => {
               </div>
             </div>
             <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
-              <KeyboardHeatmap :counts="demoCounts" />
+              <div class="landing-preview-toolbar">
+                <div class="segmented" role="group" aria-label="键盘布局">
+                  <button
+                    type="button"
+                    :aria-pressed="demoKeyboardPlatform === 'macos'"
+                    @click="demoKeyboardPlatform = 'macos'"
+                  >
+                    macOS
+                  </button>
+                  <button
+                    type="button"
+                    :aria-pressed="demoKeyboardPlatform !== 'macos'"
+                    @click="demoKeyboardPlatform = 'windows'"
+                  >
+                    Windows
+                  </button>
+                </div>
+              </div>
+              <KeyboardHeatmap :counts="demoCounts" :platform="demoKeyboardPlatform" />
             </div>
             <div v-else-if="item.id === 'leaderboard'" class="panel landing-lb-preview">
               <div class="landing-lb-head">
-                <span>按键排行榜 · 示例</span>
+                <span>按键排行榜</span>
                 <div class="segmented" role="group" aria-label="预览排行榜时间范围">
                   <button
                     type="button"

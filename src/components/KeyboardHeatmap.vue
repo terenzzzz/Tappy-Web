@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from "vue";
-import { KEYBOARD_ROWS } from "../keyboardLayout.js";
+import { getKeyboardRows } from "../keyboardLayout.js";
 import { formatNumber } from "../api.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   counts: { type: Array, default: () => [] },
-  selectedCode: { type: Number, default: null }
+  selectedCode: { type: Number, default: null },
+  /** "macos" | "windows" | "linux" (or "" to use the layout default). */
+  platform: { type: String, default: "" }
 });
 
 const emit = defineEmits(["select"]);
@@ -20,6 +22,7 @@ function heatLevel(count, max) {
   return 4;
 }
 
+const rows = computed(() => getKeyboardRows(props.platform));
 const map = computed(() => new Map(props.counts.map((c) => [c.keyCode, c.count])));
 const max = computed(() => props.counts.reduce((m, c) => Math.max(m, c.count), 0));
 const selectedCount = computed(() =>
@@ -28,7 +31,7 @@ const selectedCount = computed(() =>
 const selectedLabel = computed(() => {
   if (props.selectedCode == null) return null;
   return (
-    KEYBOARD_ROWS.flat().find((k) => k.code === props.selectedCode)?.label ??
+    rows.value.flat().find((k) => k.code === props.selectedCode)?.label ??
     props.counts.find((c) => c.keyCode === props.selectedCode)?.keyName ??
     `Key ${props.selectedCode}`
   );
@@ -39,7 +42,7 @@ const selectedLabel = computed(() => {
   <div class="panel heatmap-panel">
     <div class="keyboard">
       <div
-        v-for="(row, rowIndex) in KEYBOARD_ROWS"
+        v-for="(row, rowIndex) in rows"
         :key="rowIndex"
         class="keyboard-row"
       >

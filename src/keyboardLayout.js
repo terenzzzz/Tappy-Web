@@ -1,5 +1,5 @@
 /** macOS virtual key codes aligned with Carbon HIToolbox. */
-export const KEYBOARD_ROWS = [
+const BASE_ROWS = [
   [
     { code: 50, label: "`" },
     { code: 18, label: "1" },
@@ -73,3 +73,49 @@ export const KEYBOARD_ROWS = [
     { code: 124, label: "→" }
   ]
 ];
+
+const WIN_BOTTOM_ROW = [
+  { code: 59, label: "Ctrl", width: 1.25 },
+  { code: 55, label: "Win", width: 1.25 },
+  { code: 58, label: "Alt", width: 1.25 },
+  { code: 49, label: "Space", width: 4 },
+  { code: 61, label: "Alt", width: 1.25 },
+  { code: 54, label: "Win", width: 1.25 },
+  { code: 62, label: "Ctrl", width: 1.25 },
+  { code: 123, label: "←" },
+  { code: 125, label: "↓" },
+  { code: 124, label: "→" }
+];
+
+const RELABEL_NON_MAC = { Delete: "Back", Return: "Enter" };
+
+/** Normalise a platform string to "macos" | "windows" | "linux" | "". */
+export function normalizePlatform(raw) {
+  const p = String(raw || "").toLowerCase();
+  if (!p) return "";
+  if (p.includes("mac") || p.includes("darwin") || p.includes("ios")) return "macos";
+  if (p.includes("win")) return "windows";
+  if (p.includes("linux") || p.includes("ubuntu") || p.includes("x11")) return "linux";
+  return "";
+}
+
+/** Platform of the browser the dashboard is open in. */
+export function detectBrowserPlatform() {
+  if (typeof navigator === "undefined") return "";
+  const nav = navigator;
+  return normalizePlatform(nav.userAgentData?.platform || nav.platform || nav.userAgent);
+}
+
+/** Build keyboard rows for a platform (defaults to macOS layout). */
+export function getKeyboardRows(platform) {
+  const p = normalizePlatform(platform) || "macos";
+  if (p === "macos") return BASE_ROWS;
+  const winLabel = p === "linux" ? "Super" : "Win";
+  const rows = BASE_ROWS.slice(0, -1).map((row) =>
+    row.map((key) =>
+      RELABEL_NON_MAC[key.label] ? { ...key, label: RELABEL_NON_MAC[key.label] } : key
+    )
+  );
+  rows.push(WIN_BOTTOM_ROW.map((k) => (k.label === "Win" ? { ...k, label: winLabel } : k)));
+  return rows;
+}

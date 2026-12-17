@@ -25,6 +25,7 @@ import AnimatedNumber from "./components/AnimatedNumber.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
 import { deviceTitle, platformLabel } from "./devices.js";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
+import { detectBrowserPlatform, normalizePlatform } from "./keyboardLayout.js";
 import PlatformIcon from "./components/PlatformIcon.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
 import SiteFooter from "./components/SiteFooter.vue";
@@ -122,6 +123,19 @@ function deviceLabel(device) {
 const selectedDeviceMeta = computed(() =>
   devices.value.find((d) => d.deviceId === selectedDevice.value) || null
 );
+
+/** Keyboard layout follows the selected device; for "all devices" use the shared
+ * platform if every device agrees, otherwise the browser's own platform. */
+const keyboardPlatform = computed(() => {
+  if (selectedDevice.value) {
+    const p = normalizePlatform(selectedDeviceMeta.value?.platform);
+    if (p) return p;
+  } else {
+    const set = new Set(devices.value.map((d) => normalizePlatform(d.platform)));
+    if (set.size === 1 && set.values().next().value) return set.values().next().value;
+  }
+  return detectBrowserPlatform();
+});
 
 const heroCountLabel = computed(() => {
   if (!selectedDevice.value) return "全部设备 · 按键次数";
@@ -545,6 +559,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         <KeyboardHeatmap
           :counts="counts"
           :selected-code="selectedCode"
+          :platform="keyboardPlatform"
           @select="(code) => (selectedCode = code)"
         />
       </section>

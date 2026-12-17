@@ -3480,6 +3480,12 @@ code.settings-meta-value {
   box-shadow: var(--shadow);
 }
 
+.landing-preview-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 .landing-preview-board .panel {
   padding: 0;
   border: 0;
@@ -4518,6 +4524,14 @@ a.landing-platform-dl:active {
 
 .leaderboard-panel {
   margin-top: 16px;
+}
+
+.leaderboard-date {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 
 .leaderboard-optin {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { fetchLeaderboard, humanizeError, todayISO } from "../api.js";
+import { fetchLeaderboard, humanizeError, offsetDay, todayISO } from "../api.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
@@ -24,13 +24,22 @@ const meOutsideList = computed(
 const topTotal = computed(() => Math.max(1, entries.value[0]?.total ?? 1));
 const periodLabel = computed(() => (period.value === "day" ? "今天" : "近 7 天"));
 
+const queryDay = ref(todayISO());
+const dateLabel = computed(() => {
+  const end = queryDay.value;
+  if (period.value === "day") return end;
+  return `${offsetDay(end, -6)} ~ ${end}`;
+});
+
 function share(total) {
   return Math.max(0.02, total / topTotal.value);
 }
 
 async function load() {
   try {
-    data.value = await fetchLeaderboard(period.value, todayISO(), 100);
+    const day = todayISO();
+    data.value = await fetchLeaderboard(period.value, day, 100);
+    queryDay.value = day;
     error.value = "";
   } catch (err) {
     error.value = humanizeError(err, "排行榜加载失败");
@@ -64,6 +73,7 @@ watch(
     <div class="section-heading">
       <span class="section-eyebrow">Leaderboard</span>
       <h2 class="section-title">排行榜</h2>
+      <span class="leaderboard-date">{{ dateLabel }}</span>
     </div>
     <div class="segmented" role="group" aria-label="排行榜时间范围">
       <button type="button" :aria-pressed="period === 'day'" @click="selectPeriod('day')">
