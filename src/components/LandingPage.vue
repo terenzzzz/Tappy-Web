@@ -14,6 +14,7 @@ import { buildMouseParts } from "../mouseParts.js";
 import PlatformIcon from "./PlatformIcon.vue";
 import GithubIcon from "./GithubIcon.vue";
 import SiteFooter from "./SiteFooter.vue";
+import ThemeToggle from "./ThemeToggle.vue";
 import TopList from "./TopList.vue";
 import TrendChart from "./TrendChart.vue";
 
@@ -423,6 +424,7 @@ const loggedIn = computed(() => isLoggedIn());
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
 const primaryLabel = computed(() => (loggedIn.value ? "进入仪表盘" : "立即体验"));
 const navScrolled = ref(false);
+const menuOpen = ref(false);
 
 // Banner (panel + mouse card) keeps its desktop layout on narrow screens and is zoomed out instead.
 const BANNER_DESIGN_WIDTH = 624;
@@ -517,6 +519,14 @@ watch(activeTab, () => {
   void nextTick(bindReveal);
 });
 
+/** Scroll so the section sits just below the fixed top bar (ignores the dropdown menu's height). */
+function scrollToTarget(target) {
+  const bar = document.querySelector(".landing-nav");
+  const offset = (bar?.getBoundingClientRect().height || 72) + 16;
+  const top = window.scrollY + target.getBoundingClientRect().top - offset;
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+}
+
 async function scrollToSection(event, id) {
   event.preventDefault();
   const wanted = features.find((item) => item.id === id);
@@ -526,14 +536,31 @@ async function scrollToSection(event, id) {
   }
   const target = document.getElementById(id);
   if (!target) return;
-  const nav = document.querySelector(".landing-nav-shell");
-  const offset = (nav?.getBoundingClientRect().height || 72) + 16;
-  const top = window.scrollY + target.getBoundingClientRect().top - offset;
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  scrollToTarget(target);
   history.replaceState(null, "", `#${id}`);
 }
 
+async function onMenuAnchor(event, id) {
+  menuOpen.value = false;
+  await scrollToSection(event, id);
+}
+
+function closeMenu() {
+  menuOpen.value = false;
+}
+
+function onMenuKeydown(event) {
+  if (event.key === "Escape") menuOpen.value = false;
+}
+
+function onMenuResize() {
+  if (window.innerWidth > 900) menuOpen.value = false;
+}
+
 onMounted(() => {
+  window.addEventListener("click", closeMenu);
+  window.addEventListener("keydown", onMenuKeydown);
+  window.addEventListener("resize", onMenuResize);
   void loadReleases();
   document.title = "Tappy — 键盘与鼠标习惯分析";
   updateNavScrolled();
@@ -557,14 +584,14 @@ onMounted(() => {
   requestAnimationFrame(() => {
     const target = document.getElementById(hash);
     if (!target) return;
-    const nav = document.querySelector(".landing-nav-shell");
-    const offset = (nav?.getBoundingClientRect().height || 72) + 16;
-    const top = window.scrollY + target.getBoundingClientRect().top - offset;
-    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    scrollToTarget(target);
   });
 });
 
 onUnmounted(() => {
+  window.removeEventListener("click", closeMenu);
+  window.removeEventListener("keydown", onMenuKeydown);
+  window.removeEventListener("resize", onMenuResize);
   window.removeEventListener("scroll", updateNavScrolled);
   window.removeEventListener("resize", updateBannerZoom);
   window.removeEventListener("scroll", scheduleRevealProgress);
@@ -579,19 +606,19 @@ onUnmounted(() => {
 
 <template>
   <div ref="landingRoot" class="landing">
-    <header class="landing-nav-shell" :class="{ 'is-scrolled': navScrolled }">
+    <header class="landing-nav-shell" :class="{ 'is-scrolled': navScrolled, 'is-menu-open': menuOpen }">
       <div class="landing-nav">
         <a class="brand-row brand-link" href="/">
           <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
           <span class="brand">Tappy</span>
         </a>
         <nav class="landing-nav-links" aria-label="页面导航">
-          <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
-          <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
-          <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
-          <a href="/leaderboard">排行榜</a>
+          <a class="landing-nav-desktop" href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
+          <a class="landing-nav-desktop" href="#install" @click="scrollToSection($event, 'install')">安装</a>
+          <a class="landing-nav-desktop" href="#features" @click="scrollToSection($event, 'features')">功能</a>
+          <a class="landing-nav-desktop" href="/leaderboard">排行榜</a>
           <a
-            class="ghost-btn landing-github-btn"
+            class="ghost-btn landing-github-btn landing-nav-desktop"
             :href="GITHUB_URL"
             target="_blank"
             rel="noopener noreferrer"
@@ -602,18 +629,62 @@ onUnmounted(() => {
             <span class="landing-github-text">GitHub</span>
           </a>
           <a
-            class="ghost-btn status-nav-btn"
+            class="ghost-btn status-nav-btn landing-nav-desktop"
             :data-tone="healthTone"
             href="/status"
             :title="healthLabel"
             :aria-label="`系统状态：${healthLabel}`"
           >
             <span class="status-nav-dot" aria-hidden="true" />
-            状态
+            <span class="status-nav-text">状态</span>
           </a>
+          <ThemeToggle />
           <a class="ghost-btn" :href="primaryHref">{{ loggedIn ? "仪表盘" : "登录" }}</a>
+          <button
+            type="button"
+            class="ghost-btn landing-menu-btn"
+            :class="{ 'is-open': menuOpen }"
+            :aria-expanded="menuOpen"
+            aria-controls="landing-menu"
+            :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
+            @click.stop="menuOpen = !menuOpen"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <template v-if="menuOpen">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </template>
+              <template v-else>
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </template>
+            </svg>
+          </button>
         </nav>
       </div>
+      <Transition name="landing-menu">
+        <div v-if="menuOpen" id="landing-menu" class="landing-menu" @click.stop>
+          <a href="#how" @click="onMenuAnchor($event, 'how')">使用方式</a>
+          <a href="#install" @click="onMenuAnchor($event, 'install')">安装</a>
+          <a href="#features" @click="onMenuAnchor($event, 'features')">功能</a>
+          <a href="/leaderboard" @click="menuOpen = false">排行榜</a>
+          <a :href="GITHUB_URL" target="_blank" rel="noopener noreferrer" @click="menuOpen = false">
+            <GithubIcon :size="16" />
+            GitHub
+          </a>
+          <a href="/status" class="landing-menu-status" :data-tone="healthTone" @click="menuOpen = false">
+            <span class="status-nav-dot" aria-hidden="true" />
+            系统状态 · {{ healthLabel }}
+          </a>
+        </div>
+      </Transition>
     </header>
 
     <section class="landing-hero">

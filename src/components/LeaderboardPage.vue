@@ -4,6 +4,7 @@ import { isLoggedIn, loadSettings, logout } from "../settings.js";
 import Leaderboard from "./Leaderboard.vue";
 import SettingsPanel from "./SettingsPanel.vue";
 import SiteFooter from "./SiteFooter.vue";
+import ThemeToggle from "./ThemeToggle.vue";
 import ToastHost from "./ToastHost.vue";
 
 const needsAuth = computed(() => !isLoggedIn());
@@ -61,6 +62,7 @@ onUnmounted(() => {
         </div>
         <div class="topbar-actions">
           <a class="ghost-btn" href="/dashboard">仪表盘</a>
+          <ThemeToggle />
           <button
             v-if="username"
             type="button"

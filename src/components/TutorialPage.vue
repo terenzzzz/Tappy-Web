@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { loadReleases, releases } from "../releases.js";
 import { isLoggedIn } from "../settings.js";
 import SiteFooter from "./SiteFooter.vue";
+import ThemeToggle from "./ThemeToggle.vue";
 
 const loggedIn = computed(() => isLoggedIn());
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
@@ -137,6 +138,7 @@ onUnmounted(() => {
           </a>
         </div>
         <div class="topbar-actions">
+          <ThemeToggle />
           <a class="ghost-btn" :href="primaryHref">{{ loggedIn ? "仪表盘" : "登录" }}</a>
         </div>
       </div>

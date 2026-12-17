@@ -35,6 +35,7 @@ import { detectBrowserPlatform, normalizePlatform } from "./keyboardLayout.js";
 import PlatformIcon from "./components/PlatformIcon.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
 import SiteFooter from "./components/SiteFooter.vue";
+import ThemeToggle from "./components/ThemeToggle.vue";
 import ToastHost from "./components/ToastHost.vue";
 import TopList from "./components/TopList.vue";
 import TrendChart from "./components/TrendChart.vue";
@@ -436,8 +437,9 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
             :aria-label="`系统状态：${healthLabel}`"
           >
             <span class="status-nav-dot" aria-hidden="true" />
-            状态
+            <span class="status-nav-text">状态</span>
           </a>
+          <ThemeToggle />
           <button
             v-if="username"
             type="button"

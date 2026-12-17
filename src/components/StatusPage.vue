@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { probeSystemStatus } from "../api.js";
 import { isLoggedIn } from "../settings.js";
 import SiteFooter from "./SiteFooter.vue";
+import ThemeToggle from "./ThemeToggle.vue";
 
 const loggedIn = computed(() => isLoggedIn());
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
@@ -97,6 +98,7 @@ onUnmounted(() => {
           <button type="button" class="ghost-btn" :disabled="loading || refreshing" @click="load({ quiet: true })">
             {{ refreshing ? "刷新中…" : "刷新" }}
           </button>
+          <ThemeToggle />
           <a class="ghost-btn" :href="primaryHref">{{ primaryLabel }}</a>
         </div>
       </div>
