@@ -11,6 +11,7 @@ const props = defineProps({
 const emit = defineEmits(["open-settings"]);
 
 const period = ref("day");
+const metric = ref("keyboard");
 const data = ref(null);
 const loading = ref(true);
 const error = ref("");
@@ -23,6 +24,8 @@ const meOutsideList = computed(
 );
 const topTotal = computed(() => Math.max(1, entries.value[0]?.total ?? 1));
 const periodLabel = computed(() => (period.value === "day" ? "今天" : "近 7 天"));
+const isMouse = computed(() => metric.value === "mouse");
+const metricName = computed(() => (isMouse.value ? "鼠标点击" : "按键"));
 
 const queryDay = ref(todayISO());
 const dateLabel = computed(() => {
@@ -38,7 +41,7 @@ function share(total) {
 async function load() {
   try {
     const day = todayISO();
-    data.value = await fetchLeaderboard(period.value, day, 100);
+    data.value = await fetchLeaderboard(period.value, day, 100, metric.value);
     queryDay.value = day;
     error.value = "";
   } catch (err) {
@@ -51,6 +54,13 @@ async function load() {
 function selectPeriod(next) {
   if (period.value === next) return;
   period.value = next;
+  loading.value = true;
+  void load();
+}
+
+function selectMetric(next) {
+  if (metric.value === next) return;
+  metric.value = next;
   loading.value = true;
   void load();
 }
@@ -75,13 +85,23 @@ watch(
       <h2 class="section-title">排行榜</h2>
       <span class="leaderboard-date">{{ dateLabel }}</span>
     </div>
-    <div class="segmented" role="group" aria-label="排行榜时间范围">
-      <button type="button" :aria-pressed="period === 'day'" @click="selectPeriod('day')">
-        今天
-      </button>
-      <button type="button" :aria-pressed="period === 'week'" @click="selectPeriod('week')">
-        7 天
-      </button>
+    <div class="leaderboard-controls">
+      <div class="segmented" role="group" aria-label="排行榜类型">
+        <button type="button" :aria-pressed="metric === 'keyboard'" @click="selectMetric('keyboard')">
+          键盘
+        </button>
+        <button type="button" :aria-pressed="metric === 'mouse'" @click="selectMetric('mouse')">
+          鼠标
+        </button>
+      </div>
+      <div class="segmented" role="group" aria-label="排行榜时间范围">
+        <button type="button" :aria-pressed="period === 'day'" @click="selectPeriod('day')">
+          今天
+        </button>
+        <button type="button" :aria-pressed="period === 'week'" @click="selectPeriod('week')">
+          7 天
+        </button>
+      </div>
     </div>
   </div>
 
@@ -100,12 +120,12 @@ watch(
       </div>
 
       <p v-if="!entries.length" class="chart-empty">
-        {{ periodLabel }}还没有参与者的按键记录
+        {{ periodLabel }}还没有参与者的{{ metricName }}记录
       </p>
-      <ol v-else class="leaderboard-list" :aria-label="`${periodLabel}按键排行榜`">
+      <ol v-else class="leaderboard-list" :aria-label="`${periodLabel}${metricName}排行榜`">
         <li
           v-for="(row, index) in entries"
-          :key="index"
+          :key="`${metric}-${index}`"
           :class="{ 'is-me': row.isMe, [`is-top-${row.rank}`]: row.rank <= 3 }"
         >
           <span class="leaderboard-rank">{{ row.rank }}</span>
@@ -136,7 +156,7 @@ watch(
       </ol>
 
       <p v-if="optedIn && !me && entries.length" class="leaderboard-note">
-        {{ periodLabel }}你还没有按键记录，敲几下键盘就会上榜。
+        {{ periodLabel }}你还没有{{ metricName }}记录，{{ isMouse ? "点几下鼠标" : "敲几下键盘" }}就会上榜。
       </p>
       <p v-if="data?.participants" class="leaderboard-note">
         共 {{ data.participants }} 位参与者

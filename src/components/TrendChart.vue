@@ -6,7 +6,8 @@ import AnimatedNumber from "./AnimatedNumber.vue";
 const props = defineProps({
   points: { type: Array, default: () => [] },
   rangeDays: { type: Number, default: 7 },
-  to: { type: String, default: () => todayISO() }
+  to: { type: String, default: () => todayISO() },
+  ariaLabel: { type: String, default: "按键趋势" }
 });
 
 function fillSeries(points, rangeDays, to) {
@@ -138,7 +139,7 @@ function hideHover() {
         class="chart"
         :viewBox="`0 0 ${chart.width} ${chart.height}`"
         role="img"
-        aria-label="按键趋势"
+        :aria-label="ariaLabel"
       >
         <defs>
           <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">

@@ -2914,12 +2914,21 @@ code.settings-meta-value {
   display: none;
 }
 
+.landing-banner-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: min(100%, 700px);
+  margin-left: auto;
+  margin-right: max(28px, calc((100vw - 1120px) / 2 + 28px));
+}
+
 .landing-banner-panel {
   position: relative;
   z-index: 1;
-  width: min(100%, 640px);
-  margin-left: auto;
-  margin-right: max(28px, calc((100vw - 1120px) / 2 + 28px));
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 22px 22px 18px;
   border-radius: 22px;
   border: 1px solid var(--divider);
@@ -2931,6 +2940,97 @@ code.settings-meta-value {
 .landing-banner-float {
   animation: landing-panel-float 6.5s ease-in-out infinite;
   transform-origin: center center;
+}
+
+/* ---------- Hero: floating mouse card overlapping the dashboard panel ---------- */
+.landing-banner-mouse {
+  /* Sits inside the panel's vertical extent, sticking out past its right edge. */
+  position: absolute;
+  z-index: 2;
+  right: -64px;
+  bottom: -30px;
+  width: 252px;
+  padding: 14px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  border-radius: 22px;
+  border: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+.landing-banner-mouse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.landing-banner-mouse-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.landing-banner-mouse-value {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-banner-mouse .mouse-heat-svg {
+  align-self: center;
+  width: 74px;
+  margin: 6px 0 4px;
+}
+
+.landing-banner-mouse-delta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.landing-banner-mouse-rows {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.landing-banner-mouse-rows li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.landing-banner-mouse-rows strong {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1160px) {
+  /* The stage's right margin shrinks to 28px here; keep the card inside the viewport. */
+  .landing-banner-mouse {
+    right: -20px;
+  }
 }
 
 .landing-banner-meta {
@@ -3411,6 +3511,17 @@ code.settings-meta-value {
   color: var(--text-secondary);
 }
 
+.landing-feature-tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+
+.landing-feature-tabs .segmented button {
+  padding: 8px 22px;
+  font-size: 14px;
+}
+
 .landing-feature-blocks {
   display: grid;
   gap: 48px;
@@ -3428,6 +3539,10 @@ code.settings-meta-value {
 .landing-feature-block:first-child {
   padding-top: 0;
   border-top: 0;
+}
+
+.landing-feature-block[data-flip="yes"] {
+  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.9fr);
 }
 
 .landing-feature-block[data-flip="yes"] .landing-feature-copy {
@@ -3807,12 +3922,26 @@ a.landing-platform-dl:active {
     padding: 0;
   }
 
-  .landing-banner-panel {
-    width: 100%;
+  /*
+   * The banner keeps its desktop composition on small screens and is scaled down
+   * uniformly (--banner-zoom is set from the viewport width in LandingPage.vue).
+   * 604px = 560px panel + 44px for the mouse card sticking out on the right.
+   */
+  .landing-hero-visual {
+    justify-content: center;
+  }
+
+  .landing-banner-stage {
+    flex: none;
+    box-sizing: border-box;
+    width: 624px;
     margin: 0;
-    border-radius: 20px;
-    border-right: 1px solid var(--divider);
-    box-shadow: var(--shadow);
+    padding-right: 64px;
+    zoom: var(--banner-zoom, 1);
+  }
+
+  .landing-banner-mouse {
+    right: 0;
   }
 }
 
@@ -3872,37 +4001,6 @@ a.landing-platform-dl:active {
     min-height: 42px;
     padding: 0 14px;
     font-size: 13px;
-  }
-
-  .landing-banner-panel {
-    padding: 16px;
-    border-radius: 18px;
-  }
-
-  .landing-banner-meta {
-    margin-bottom: 12px;
-  }
-
-  .landing-banner-value {
-    font-size: 26px;
-  }
-
-  .landing-banner-chip {
-    font-size: 11px;
-    padding: 4px 8px;
-  }
-
-  .landing-dash-metrics {
-    grid-template-columns: 1fr;
-  }
-
-  .landing-dash-metric strong {
-    font-size: 18px;
-  }
-
-  .landing-dash-keys li {
-    grid-template-columns: 16px 44px minmax(0, 1fr) auto;
-    gap: 8px;
   }
 
   .landing-section {
@@ -4522,6 +4620,22 @@ a.landing-platform-dl:active {
   margin-bottom: 0;
 }
 
+.leaderboard-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.landing-lb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .leaderboard-panel {
   margin-top: 16px;
 }
@@ -4869,4 +4983,223 @@ a.landing-platform-dl:active {
   font-size: 12px;
   color: var(--text-secondary);
   text-align: center;
+}
+
+/* ---------- Mouse stats ---------- */
+.mouse-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mouse-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 24px;
+  min-width: 0;
+}
+
+.mouse-tile:first-child {
+  padding-left: 4px;
+}
+
+.mouse-tile:last-child {
+  padding-right: 4px;
+}
+
+.mouse-tile + .mouse-tile {
+  border-left: 1px solid var(--divider);
+}
+
+.mouse-tile-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.mouse-tile-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mouse-tile-value.is-up {
+  color: var(--accent);
+}
+
+.mouse-tile-value.is-down,
+.mouse-tile-value.is-none {
+  color: var(--text-secondary);
+}
+
+.mouse-tile-unit {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.mouse-tile-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .mouse-tiles {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .mouse-tile,
+  .mouse-tile:first-child,
+  .mouse-tile:last-child {
+    padding: 0;
+  }
+
+  .mouse-tile + .mouse-tile {
+    border-left: 0;
+    border-top: 1px solid var(--divider);
+    padding-top: 16px;
+  }
+}
+
+/* ---------- Mouse heatmap (mouse-shaped, like the keyboard one) ---------- */
+.mouse-heat-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 72px);
+  flex-wrap: wrap;
+}
+
+.mouse-heat-svg {
+  width: min(240px, 60vw);
+  height: auto;
+  flex: none;
+}
+
+.mouse-part {
+  fill: var(--heat-0);
+  stroke: var(--surface);
+  stroke-width: 3;
+  cursor: default;
+  transition: fill 180ms ease, opacity 160ms ease;
+}
+
+.mouse-part.level-1 {
+  fill: var(--heat-1);
+}
+.mouse-part.level-2 {
+  fill: var(--heat-2);
+}
+.mouse-part.level-3 {
+  fill: var(--heat-3);
+}
+.mouse-part.level-4 {
+  fill: var(--heat-4);
+}
+
+.mouse-part.is-active {
+  stroke: var(--accent);
+}
+
+.mouse-body-outline {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: 2;
+}
+
+.mouse-palm {
+  fill: color-mix(in srgb, var(--text) 5%, var(--bg));
+}
+
+.mouse-part-text {
+  font-family: var(--font);
+  font-size: 13px;
+  text-anchor: middle;
+  pointer-events: none;
+  fill: var(--text-secondary);
+}
+
+.mouse-part-text.is-count {
+  font-size: 17px;
+  font-weight: 600;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.mouse-part-text.on-heat {
+  fill: #fff;
+}
+
+.mouse-heat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: min(280px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mouse-heat-list li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  transition: background 160ms ease;
+}
+
+.mouse-heat-list li.is-active {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.mouse-heat-list li.is-group {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+}
+
+.mouse-heat-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--heat-0);
+}
+
+.mouse-heat-swatch.level-1 {
+  background: var(--heat-1);
+}
+.mouse-heat-swatch.level-2 {
+  background: var(--heat-2);
+}
+.mouse-heat-swatch.level-3 {
+  background: var(--heat-3);
+}
+.mouse-heat-swatch.level-4 {
+  background: var(--heat-4);
+}
+
+.mouse-heat-list .count {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Landing preview: keep the mouse figure compact so the block stays short. */
+.landing-feature-preview .mouse-heat-layout {
+  gap: 20px 32px;
+}
+
+.landing-feature-preview .mouse-heat-svg {
+  width: 170px;
 }

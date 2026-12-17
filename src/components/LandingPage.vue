@@ -1,12 +1,16 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from "vue";
-import { offsetDay, probeSystemStatus, todayISO } from "../api.js";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { formatNumber, offsetDay, probeSystemStatus, todayISO } from "../api.js";
 import { MACOS_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../config.js";
 import { isLoggedIn } from "../settings.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import ComboList from "./ComboList.vue";
 import KeyboardHeatmap from "./KeyboardHeatmap.vue";
+import MouseFigure from "./MouseFigure.vue";
+import MouseHeatmap from "./MouseHeatmap.vue";
+import MouseStats from "./MouseStats.vue";
 import { detectBrowserPlatform } from "../keyboardLayout.js";
+import { buildMouseParts } from "../mouseParts.js";
 import PlatformIcon from "./PlatformIcon.vue";
 import GithubIcon from "./GithubIcon.vue";
 import SiteFooter from "./SiteFooter.vue";
@@ -117,6 +121,53 @@ const demoTrendPoints = [0, 1, 2, 3, 4, 5, 6].map((offset, index) => ({
 const demoTrendSum = demoTrendPoints.reduce((sum, item) => sum + item.total, 0);
 const demoTrendPeak = Math.max(...demoTrendPoints.map((item) => item.total));
 
+const demoMouse = {
+  clicks: { left: 1240, right: 210, middle: 36, back: 128, forward: 57, other: 0, total: 1671 },
+  scroll: { up: 2860, down: 3420, total: 6280 },
+  distancePx: 2150000
+};
+const demoMouseClicks = [980, 1120, 1050, 1260, 1190, 1420, 1671];
+const demoMouseTrendPoints = demoTrendPoints.map((point, index) => ({
+  day: point.day,
+  total: demoMouseClicks[index]
+}));
+
+const demoMouseAllDelta = Math.round(
+  ((demoMouseClicks[demoMouseClicks.length - 1] - demoMouseClicks[demoMouseClicks.length - 2]) /
+    demoMouseClicks[demoMouseClicks.length - 2]) *
+    100
+);
+
+// Per-device mouse data for the banner card (the two devices add up to `demoMouse`).
+const demoMouseByDevice = {
+  all: { ...demoMouse, delta: demoMouseAllDelta },
+  mac: {
+    clicks: { left: 720, right: 130, middle: 14, back: 48, forward: 19, other: 0, total: 931 },
+    scroll: { up: 1760, down: 2040, total: 3800 },
+    distancePx: 1180000,
+    delta: 12
+  },
+  win: {
+    clicks: { left: 520, right: 80, middle: 22, back: 80, forward: 38, other: 0, total: 740 },
+    scroll: { up: 1100, down: 1380, total: 2480 },
+    distancePx: 970000,
+    delta: 26
+  }
+};
+
+// Banner card follows the active device (same 96 dpi estimate as the dashboard's mouse stats).
+const demoActiveMouse = computed(
+  () => demoMouseByDevice[demoActiveDevice.value] || demoMouseByDevice.all
+);
+const demoActiveMouseParts = computed(() => buildMouseParts(demoActiveMouse.value));
+const demoMouseDelta = computed(() => demoActiveMouse.value.delta);
+const demoMouseMeters = computed(() =>
+  Math.round((demoActiveMouse.value.distancePx * 0.0254) / 96)
+);
+const demoMouseSideClicks = computed(
+  () => demoActiveMouse.value.clicks.back + demoActiveMouse.value.clicks.forward
+);
+
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
 function demoDayParts(day) {
@@ -196,7 +247,23 @@ const demoSpark = (() => {
   return { width, height, line, area };
 })();
 
-const demoLeaderboard = {
+const demoLeaderboardMouse = {
+  day: [
+    { name: "匿名用户 #09D4", anonymous: true, total: 3260 },
+    { name: "mech_writer", anonymous: false, total: 2410 },
+    { name: "匿名用户 #C21B", anonymous: true, total: 1671, isMe: true },
+    { name: "keycap_ninja", anonymous: false, total: 1380 },
+    { name: "匿名用户 #7F3A", anonymous: true, total: 920 }
+  ],
+  week: [
+    { name: "mech_writer", anonymous: false, total: 21840 },
+    { name: "匿名用户 #09D4", anonymous: true, total: 19560 },
+    { name: "匿名用户 #C21B", anonymous: true, total: 8790, isMe: true },
+    { name: "匿名用户 #7F3A", anonymous: true, total: 7230 },
+    { name: "keycap_ninja", anonymous: false, total: 6410 }
+  ]
+};
+const demoLeaderboardKeyboard = {
   day: [
     { name: "keycap_ninja", anonymous: false, total: 18420 },
     { name: "匿名用户 #7F3A", anonymous: true, total: 16980 },
@@ -213,49 +280,95 @@ const demoLeaderboard = {
   ]
 };
 const demoLbPeriod = ref("day");
+const demoLbMetric = ref("keyboard");
 const demoLbRows = computed(() => {
-  const rows = demoLeaderboard[demoLbPeriod.value];
+  const source = demoLbMetric.value === "mouse" ? demoLeaderboardMouse : demoLeaderboardKeyboard;
+  const rows = source[demoLbPeriod.value];
   const top = rows[0].total;
   return rows.map((row, index) => ({ ...row, rank: index + 1, share: row.total / top }));
 });
 
 const features = [
   {
-    id: "devices",
-    title: "多设备同步",
-    body: "同一账号一把 API Key，多台电脑各自记账；网页可看合计，也能按设备筛选。"
-  },
-  {
-    id: "filter",
-    title: "按日期 / 设备过滤",
-    body: "切换日期回看任意一天，或只看某一台设备，热力图、高频键与趋势随之同步。"
-  },
-  {
     id: "heatmap",
+    group: "keyboard",
     title: "键盘热力图",
     body: "一眼看到哪些键被敲得最多，输入习惯不再只靠感觉。"
   },
   {
     id: "toplist",
+    group: "keyboard",
     title: "最常用按键",
     body: "按使用次数排出今日高频键，快速定位你真正依赖的输入路径。"
   },
   {
     id: "combos",
+    group: "keyboard",
     title: "组合键统计",
     body: "记录快捷键与修饰键组合，帮你发现真正高频的操作路径。"
   },
   {
     id: "trend",
+    group: "keyboard",
     title: "每日趋势",
     body: "按天回顾总按键量变化，对比今天和过去一周的输入节奏。"
   },
   {
+    id: "mouse-heatmap",
+    group: "mouse",
+    title: "鼠标热力图",
+    body: "画出一只鼠标：左键、右键、滚轮、前进后退侧键，哪个用得多，颜色一目了然。"
+  },
+  {
+    id: "mouse-stats",
+    group: "mouse",
+    title: "数据分析",
+    body: "今天鼠标走了多远、滚轮滚过多长，再和前一天比一比。"
+  },
+  {
+    id: "mouse-trend",
+    group: "mouse",
+    title: "点击趋势",
+    body: "按天回顾点击量变化，看看最近是键盘更忙，还是鼠标更忙。"
+  },
+  {
+    id: "devices",
+    group: "general",
+    title: "多设备同步",
+    body: "同一账号一把 API Key，多台电脑各自记账；网页可看合计，也能按设备筛选。"
+  },
+  {
+    id: "filter",
+    group: "general",
+    title: "按日期 / 设备过滤",
+    body: "切换日期回看任意一天，或只看某一台设备，热力图、高频键与趋势随之同步。"
+  },
+  {
     id: "leaderboard",
+    group: "general",
     title: "排行榜",
     body: "自愿加入，和其他用户比较今天或近 7 天的按键次数。默认不参与，可选匿名显示，随时退出。"
   }
 ];
+
+const featureTabs = [
+  { id: "keyboard", label: "键盘" },
+  { id: "mouse", label: "鼠标" },
+  { id: "general", label: "多设备与排行" }
+];
+
+function tabForHash(hash) {
+  const feature = features.find((item) => item.id === hash);
+  return feature ? feature.group : "keyboard";
+}
+
+const activeTab = ref(
+  tabForHash(typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, ""))
+);
+const visibleFeatures = computed(() =>
+  features.filter((item) => item.group === activeTab.value)
+);
+const INTERACTIVE_FEATURES = ["devices", "filter", "heatmap", "mouse-heatmap", "leaderboard"];
 
 const steps = [
   {
@@ -264,7 +377,7 @@ const steps = [
   },
   {
     title: "安装客户端",
-    body: "在每台电脑安装客户端，填入同一把 API Key 即可采集。"
+    body: "在每台电脑安装客户端，登录账号即可自动获取 API Key 并开始采集；也可手动填入同一把 API Key。"
   },
   {
     title: "打开仪表盘",
@@ -299,6 +412,18 @@ const loggedIn = computed(() => isLoggedIn());
 const primaryHref = computed(() => (loggedIn.value ? "/dashboard" : "/login"));
 const primaryLabel = computed(() => (loggedIn.value ? "进入仪表盘" : "立即体验"));
 const navScrolled = ref(false);
+
+// Banner (panel + mouse card) keeps its desktop layout on narrow screens and is zoomed out instead.
+const BANNER_DESIGN_WIDTH = 624;
+function calcBannerZoom() {
+  if (typeof window === "undefined" || window.innerWidth > 980) return 1;
+  const available = window.innerWidth - 56; // hero side padding (28px x 2)
+  return Math.min(1, Math.max(0.3, available / BANNER_DESIGN_WIDTH));
+}
+const bannerZoom = ref(calcBannerZoom());
+function updateBannerZoom() {
+  bannerZoom.value = calcBannerZoom();
+}
 const healthTone = ref("unknown");
 const landingRoot = ref(null);
 let healthPollId = 0;
@@ -359,10 +484,37 @@ function scheduleRevealProgress() {
   revealRaf = window.requestAnimationFrame(updateRevealProgress);
 }
 
-function scrollToSection(event, id) {
+const reduceMotion =
+  typeof window !== "undefined" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** (Re)collect reveal targets — needed again whenever the feature tab swaps its blocks. */
+function bindReveal() {
+  if (!landingRoot.value) return;
+  revealNodes = [...landingRoot.value.querySelectorAll("[data-reveal]")];
+  if (reduceMotion) {
+    revealNodes.forEach((node) => {
+      node.style.setProperty("--reveal-p", "1");
+      node.classList.add("is-revealed");
+    });
+  } else {
+    updateRevealProgress();
+  }
+}
+
+watch(activeTab, () => {
+  void nextTick(bindReveal);
+});
+
+async function scrollToSection(event, id) {
+  event.preventDefault();
+  const wanted = features.find((item) => item.id === id);
+  if (wanted && wanted.group !== activeTab.value) {
+    activeTab.value = wanted.group;
+    await nextTick();
+  }
   const target = document.getElementById(id);
   if (!target) return;
-  event.preventDefault();
   const nav = document.querySelector(".landing-nav-shell");
   const offset = (nav?.getBoundingClientRect().height || 72) + 16;
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
@@ -371,24 +523,18 @@ function scrollToSection(event, id) {
 }
 
 onMounted(() => {
-  document.title = "Tappy — 键盘习惯分析";
+  document.title = "Tappy — 键盘与鼠标习惯分析";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
+  window.addEventListener("resize", updateBannerZoom);
   void refreshHealthTone();
   healthPollId = window.setInterval(() => {
     void refreshHealthTone();
   }, 30000);
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (landingRoot.value) {
-    revealNodes = [...landingRoot.value.querySelectorAll("[data-reveal]")];
-    if (reduceMotion) {
-      revealNodes.forEach((node) => {
-        node.style.setProperty("--reveal-p", "1");
-        node.classList.add("is-revealed");
-      });
-    } else {
-      updateRevealProgress();
+    bindReveal();
+    if (!reduceMotion) {
       window.addEventListener("scroll", scheduleRevealProgress, { passive: true });
       window.addEventListener("resize", scheduleRevealProgress);
     }
@@ -408,6 +554,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener("scroll", updateNavScrolled);
+  window.removeEventListener("resize", updateBannerZoom);
   window.removeEventListener("scroll", scheduleRevealProgress);
   window.removeEventListener("resize", scheduleRevealProgress);
   window.clearInterval(healthPollId);
@@ -430,7 +577,7 @@ onUnmounted(() => {
           <a href="#how" @click="scrollToSection($event, 'how')">使用方式</a>
           <a href="#install" @click="scrollToSection($event, 'install')">安装</a>
           <a href="#features" @click="scrollToSection($event, 'features')">功能</a>
-          <a href="#leaderboard" @click="scrollToSection($event, 'leaderboard')">排行榜</a>
+          <a href="/leaderboard">排行榜</a>
           <a
             class="ghost-btn landing-github-btn"
             :href="GITHUB_URL"
@@ -463,10 +610,10 @@ onUnmounted(() => {
         <div class="landing-hero-copy">
           <h1 class="landing-brand-mark landing-rise" style="--rise-delay: 0ms">Tappy</h1>
           <p class="landing-headline landing-rise" style="--rise-delay: 80ms">
-            键盘习惯分析
+            键盘与鼠标习惯分析
           </p>
           <p class="landing-sub landing-rise" style="--rise-delay: 160ms">
-            多设备静默采集，网页统一查看热力图、常用键与趋势。
+            多设备静默采集键盘与鼠标，<br />网页统一查看热力图、常用键与趋势。
           </p>
           <div class="landing-cta landing-rise" style="--rise-delay: 240ms">
             <a class="landing-btn-primary" :href="primaryHref">{{ primaryLabel }}</a>
@@ -489,8 +636,12 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="landing-hero-visual landing-rise" style="--rise-delay: 180ms">
-          <div class="landing-banner-panel landing-banner-dash landing-banner-float" aria-hidden="true">
+        <div
+          class="landing-hero-visual landing-rise"
+          :style="{ '--rise-delay': '180ms', '--banner-zoom': bannerZoom }"
+        >
+          <div class="landing-banner-stage landing-banner-float">
+          <div class="landing-banner-panel landing-banner-dash" aria-hidden="true">
             <div class="landing-banner-meta">
               <div>
                 <span class="landing-banner-label">{{ demoActiveDeviceMeta.name }} · 今日按键</span>
@@ -567,10 +718,36 @@ onUnmounted(() => {
               >
                 <span class="landing-dash-rank">{{ index + 1 }}</span>
                 <span class="landing-dash-key">{{ item.keyName }}</span>
-                <span class="landing-dash-bar" :style="{ '--p': `${item.count / demoTopKeys[0].count}` }" />
+                <span class="landing-dash-bar" :style="{ '--p': `${(item.count / demoTopKeys[0].count) * 0.6}` }" />
                 <span class="landing-dash-count"><AnimatedNumber :value="item.count" /></span>
               </li>
             </ul>
+          </div>
+
+          <div class="landing-banner-mouse" aria-hidden="true">
+            <div class="landing-banner-mouse-head">
+              <span class="landing-banner-mouse-label">鼠标 · 今日点击</span>
+              <span class="landing-banner-mouse-delta">↑ {{ demoMouseDelta }}%</span>
+            </div>
+            <strong class="landing-banner-mouse-value">
+              <AnimatedNumber :value="demoActiveMouse.clicks.total" />
+            </strong>
+            <MouseFigure :parts="demoActiveMouseParts" decorative />
+            <ul class="landing-banner-mouse-rows">
+              <li>
+                <span>滚轮</span>
+                <strong>{{ formatNumber(demoActiveMouse.scroll.total) }} 格</strong>
+              </li>
+              <li>
+                <span>移动距离</span>
+                <strong>约 {{ demoMouseMeters }} 米</strong>
+              </li>
+              <li>
+                <span>侧键</span>
+                <strong>{{ formatNumber(demoMouseSideClicks) }} 次</strong>
+              </li>
+            </ul>
+          </div>
           </div>
         </div>
       </div>
@@ -643,9 +820,22 @@ onUnmounted(() => {
     </section>
 
     <section id="features" class="landing-section">
+      <div class="landing-feature-tabs" data-reveal>
+        <div class="segmented" role="group" aria-label="功能分类">
+          <button
+            v-for="tab in featureTabs"
+            :key="tab.id"
+            type="button"
+            :aria-pressed="activeTab === tab.id"
+            @click="activeTab = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+      </div>
       <div class="landing-feature-blocks">
         <article
-          v-for="(item, index) in features"
+          v-for="(item, index) in visibleFeatures"
           :id="item.id === 'leaderboard' ? 'leaderboard' : undefined"
           :key="item.id"
           class="landing-feature-block"
@@ -661,8 +851,8 @@ onUnmounted(() => {
 
           <div
             class="landing-feature-preview"
-            :class="{ 'is-interactive': ['devices', 'filter', 'heatmap', 'leaderboard'].includes(item.id) }"
-            :aria-hidden="['devices', 'filter', 'heatmap', 'leaderboard'].includes(item.id) ? undefined : 'true'"
+            :class="{ 'is-interactive': INTERACTIVE_FEATURES.includes(item.id) }"
+            :aria-hidden="INTERACTIVE_FEATURES.includes(item.id) ? undefined : 'true'"
           >
             <div v-if="item.id === 'devices'" class="landing-devices-preview">
               <div class="landing-device-switch" role="group" aria-label="预览设备筛选">
@@ -857,28 +1047,46 @@ onUnmounted(() => {
             </div>
             <div v-else-if="item.id === 'leaderboard'" class="panel landing-lb-preview">
               <div class="landing-lb-head">
-                <span>按键排行榜</span>
-                <div class="segmented" role="group" aria-label="预览排行榜时间范围">
-                  <button
-                    type="button"
-                    :aria-pressed="demoLbPeriod === 'day'"
-                    @click="demoLbPeriod = 'day'"
-                  >
-                    今天
-                  </button>
-                  <button
-                    type="button"
-                    :aria-pressed="demoLbPeriod === 'week'"
-                    @click="demoLbPeriod = 'week'"
-                  >
-                    7 天
-                  </button>
+                <span>{{ demoLbMetric === "mouse" ? "鼠标点击排行榜" : "按键排行榜" }}</span>
+                <div class="landing-lb-controls">
+                  <div class="segmented" role="group" aria-label="预览排行榜类型">
+                    <button
+                      type="button"
+                      :aria-pressed="demoLbMetric === 'keyboard'"
+                      @click="demoLbMetric = 'keyboard'"
+                    >
+                      键盘
+                    </button>
+                    <button
+                      type="button"
+                      :aria-pressed="demoLbMetric === 'mouse'"
+                      @click="demoLbMetric = 'mouse'"
+                    >
+                      鼠标
+                    </button>
+                  </div>
+                  <div class="segmented" role="group" aria-label="预览排行榜时间范围">
+                    <button
+                      type="button"
+                      :aria-pressed="demoLbPeriod === 'day'"
+                      @click="demoLbPeriod = 'day'"
+                    >
+                      今天
+                    </button>
+                    <button
+                      type="button"
+                      :aria-pressed="demoLbPeriod === 'week'"
+                      @click="demoLbPeriod = 'week'"
+                    >
+                      7 天
+                    </button>
+                  </div>
                 </div>
               </div>
               <ol class="leaderboard-list">
                 <li
                   v-for="row in demoLbRows"
-                  :key="`${demoLbPeriod}-${row.name}`"
+                  :key="`${demoLbMetric}-${demoLbPeriod}-${row.name}`"
                   :class="{ 'is-me': row.isMe, [`is-top-${row.rank}`]: row.rank <= 3 }"
                 >
                   <span class="leaderboard-rank">{{ row.rank }}</span>
@@ -896,6 +1104,20 @@ onUnmounted(() => {
               </ol>
               <a class="landing-lb-link" href="/leaderboard">查看排行榜 →</a>
             </div>
+            <MouseHeatmap v-else-if="item.id === 'mouse-heatmap'" :data="demoMouse" />
+            <MouseStats
+              v-else-if="item.id === 'mouse-stats'"
+              :data="demoMouse"
+              :history="demoMouseTrendPoints"
+              :day="demoTrendTo"
+            />
+            <TrendChart
+              v-else-if="item.id === 'mouse-trend'"
+              :points="demoMouseTrendPoints"
+              :range-days="7"
+              :to="demoTrendTo"
+              aria-label="鼠标点击趋势"
+            />
             <TopList v-else-if="item.id === 'toplist'" :items="demoTopKeys" />
             <ComboList v-else-if="item.id === 'combos'" :items="demoCombos" />
             <TrendChart

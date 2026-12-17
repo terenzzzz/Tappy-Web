@@ -25,6 +25,17 @@ export function saveSelectedDeviceId(deviceId) {
   localStorage.setItem(DEVICE_KEY, value);
 }
 
+const VIEW_KEY = "tappy.dashboardView";
+
+/** Dashboard input filter: "keyboard" (default) or "mouse". */
+export function loadDashboardView() {
+  return localStorage.getItem(VIEW_KEY) === "mouse" ? "mouse" : "keyboard";
+}
+
+export function saveDashboardView(view) {
+  localStorage.setItem(VIEW_KEY, view === "mouse" ? "mouse" : "keyboard");
+}
+
 export function saveSettings(settings) {
   localStorage.setItem(API_KEY_KEY, settings.apiKey.trim());
   localStorage.setItem(TOKEN_KEY, settings.token.trim());

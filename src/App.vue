@@ -6,6 +6,8 @@ import {
   fetchDevices,
   fetchHistory,
   fetchKeyHistory,
+  fetchMouse,
+  fetchMouseHistory,
   fetchStatus,
   fetchSummary,
   formatNumber,
@@ -15,9 +17,11 @@ import {
 } from "./api.js";
 import {
   isLoggedIn,
+  loadDashboardView,
   loadSelectedDeviceId,
   loadSettings,
   logout,
+  saveDashboardView,
   saveSelectedDeviceId
 } from "./settings.js";
 import ComboList from "./components/ComboList.vue";
@@ -25,6 +29,8 @@ import AnimatedNumber from "./components/AnimatedNumber.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
 import { deviceTitle, platformLabel } from "./devices.js";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
+import MouseHeatmap from "./components/MouseHeatmap.vue";
+import MouseStats from "./components/MouseStats.vue";
 import { detectBrowserPlatform, normalizePlatform } from "./keyboardLayout.js";
 import PlatformIcon from "./components/PlatformIcon.vue";
 import SettingsPanel from "./components/SettingsPanel.vue";
@@ -39,6 +45,8 @@ const counts = ref([]);
 const combos = ref([]);
 const range = ref(7);
 const history = ref([]);
+const mouse = ref(null);
+const mouseHistory = ref([]);
 const selectedCode = ref(null);
 const keyHistory = ref([]);
 const error = ref(null);
@@ -52,6 +60,15 @@ const navScrolled = ref(false);
 const devices = ref([]);
 const deviceTotals = ref([]);
 const selectedDevice = ref(loadSelectedDeviceId());
+/** Which input device the dashboard shows: "keyboard" | "mouse". */
+const view = ref(loadDashboardView());
+const isMouseView = computed(() => view.value === "mouse");
+
+function setView(next) {
+  if (view.value === next) return;
+  view.value = next;
+  saveDashboardView(next);
+}
 
 const DEVICE_SHARE_COLORS = [
   "var(--accent)",
@@ -138,9 +155,14 @@ const keyboardPlatform = computed(() => {
 });
 
 const heroCountLabel = computed(() => {
-  if (!selectedDevice.value) return "全部设备 · 按键次数";
-  return `${deviceLabel(selectedDeviceMeta.value || { deviceId: selectedDevice.value })} · 按键次数`;
+  const unit = isMouseView.value ? "鼠标点击" : "按键次数";
+  if (!selectedDevice.value) return `全部设备 · ${unit}`;
+  return `${deviceLabel(selectedDeviceMeta.value || { deviceId: selectedDevice.value })} · ${unit}`;
 });
+
+const heroValue = computed(() =>
+  isMouseView.value ? mouse.value?.clicks?.total ?? 0 : summary.value?.total ?? 0
+);
 
 const deviceOptions = computed(() =>
   devices.value.map((d) => ({
@@ -168,7 +190,13 @@ function shortDeviceName(device) {
 }
 
 const deviceShareSegments = computed(() => {
-  const rows = deviceTotals.value
+  const source = isMouseView.value
+    ? (Array.isArray(mouse.value?.byDevice) ? mouse.value.byDevice : []).map((row) => ({
+        deviceId: row.deviceId,
+        total: row.clicks
+      }))
+    : deviceTotals.value;
+  const rows = source
     .map((row, index) => {
       const meta =
         devices.value.find((d) => d.deviceId === row.deviceId) || {
@@ -263,18 +291,25 @@ async function load() {
     error.value = null;
     const deviceId = selectedDevice.value || undefined;
     const from = offsetDay(day.value, -(range.value - 1));
-    const [st, s, c, comboRes, h] = await Promise.all([
+    const [st, s, c, comboRes, h, m, mh] = await Promise.all([
       fetchStatus(),
       fetchSummary(day.value, deviceId),
       fetchCounts(day.value, deviceId),
       fetchCombos(day.value, 20, deviceId),
-      fetchHistory(from, day.value, deviceId)
+      fetchHistory(from, day.value, deviceId),
+      // Mouse stats are optional: an older backend must not break the dashboard.
+      fetchMouse(day.value, deviceId).catch(() => null),
+      fetchMouseHistory(from, day.value, deviceId).catch(() => null)
     ]);
     status.value = st;
     summary.value = s;
     counts.value = c.keys;
     combos.value = comboRes.combos || [];
     history.value = h.days;
+    mouse.value = m;
+    mouseHistory.value = Array.isArray(mh?.days)
+      ? mh.days.map((d) => ({ day: d.day, total: d.clicks }))
+      : [];
     deviceTotals.value = Array.isArray(s.byDevice) ? s.byDevice : [];
     loading.value = false;
   } catch (err) {
@@ -310,6 +345,8 @@ function handleLogout() {
   counts.value = [];
   combos.value = [];
   history.value = [];
+  mouse.value = null;
+  mouseHistory.value = [];
   devices.value = [];
   deviceTotals.value = [];
   selectedDevice.value = "";
@@ -501,6 +538,14 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
               <span class="date-nav-chevron" aria-hidden="true">›</span>
             </button>
           </div>
+          <div class="segmented view-switch" role="group" aria-label="输入设备">
+            <button type="button" :aria-pressed="!isMouseView" @click="setView('keyboard')">
+              键盘
+            </button>
+            <button type="button" :aria-pressed="isMouseView" @click="setView('mouse')">
+              鼠标
+            </button>
+          </div>
           <DeviceSelect
             v-if="showDeviceFilter"
             :model-value="selectedDevice"
@@ -518,7 +563,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         </div>
         <div class="hero-stat">
           <span class="hero-label">{{ heroCountLabel }}</span>
-          <p class="hero-value"><AnimatedNumber :value="summary?.total ?? 0" /></p>
+          <p class="hero-value"><AnimatedNumber :value="heroValue" /></p>
           <ul v-if="showDeviceShare" class="device-share-list">
             <li v-for="segment in deviceShareSegments" :key="segment.deviceId">
               <button
@@ -549,64 +594,111 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         </div>
       </section>
 
-      <section class="section">
-        <div class="section-header">
-          <div class="section-heading">
-            <span class="section-eyebrow"><i>01</i>Heatmap</span>
-            <h2 class="section-title">键盘热力图</h2>
+      <template v-if="!isMouseView">
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>01</i>Heatmap</span>
+              <h2 class="section-title">键盘热力图</h2>
+            </div>
           </div>
-        </div>
-        <KeyboardHeatmap
-          :counts="counts"
-          :selected-code="selectedCode"
-          :platform="keyboardPlatform"
-          @select="(code) => (selectedCode = code)"
-        />
-      </section>
+          <KeyboardHeatmap
+            :counts="counts"
+            :selected-code="selectedCode"
+            :platform="keyboardPlatform"
+            @select="(code) => (selectedCode = code)"
+          />
+        </section>
 
-      <section class="section">
-        <div class="section-header">
-          <div class="section-heading">
-            <span class="section-eyebrow"><i>02</i>Top Keys</span>
-            <h2 class="section-title">最常用按键</h2>
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>02</i>Top Keys</span>
+              <h2 class="section-title">最常用按键</h2>
+            </div>
           </div>
-        </div>
-        <TopList :items="summary?.top ?? []" />
-      </section>
+          <TopList :items="summary?.top ?? []" />
+        </section>
 
-      <section class="section">
-        <div class="section-header">
-          <div class="section-heading">
-            <span class="section-eyebrow"><i>03</i>Combos</span>
-            <h2 class="section-title">组合键</h2>
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>03</i>Combos</span>
+              <h2 class="section-title">组合键</h2>
+            </div>
           </div>
-        </div>
-        <ComboList :items="combos" />
-      </section>
+          <ComboList :items="combos" />
+        </section>
 
-      <section class="section">
-        <div class="section-header">
-          <div class="section-heading">
-            <span class="section-eyebrow"><i>04</i>Trend</span>
-            <h2 class="section-title">
-              {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
-            </h2>
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>04</i>Trend</span>
+              <h2 class="section-title">
+                {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
+              </h2>
+            </div>
+            <div class="segmented" role="group" aria-label="时间范围">
+              <button type="button" :aria-pressed="range === 7" @click="range = 7">
+                7 天
+              </button>
+              <button type="button" :aria-pressed="range === 30" @click="range = 30">
+                30 天
+              </button>
+            </div>
           </div>
-          <div class="segmented" role="group" aria-label="时间范围">
-            <button type="button" :aria-pressed="range === 7" @click="range = 7">
-              7 天
-            </button>
-            <button type="button" :aria-pressed="range === 30" @click="range = 30">
-              30 天
-            </button>
+          <TrendChart
+            :points="selectedCode == null ? history : keyHistory"
+            :range-days="range"
+            :to="day"
+          />
+        </section>
+      </template>
+
+      <template v-else>
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>01</i>Heatmap</span>
+              <h2 class="section-title">鼠标热力图</h2>
+            </div>
           </div>
-        </div>
-        <TrendChart
-          :points="selectedCode == null ? history : keyHistory"
-          :range-days="range"
-          :to="day"
-        />
-      </section>
+          <MouseHeatmap :data="mouse" />
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>02</i>Mouse</span>
+              <h2 class="section-title">鼠标统计</h2>
+            </div>
+          </div>
+          <MouseStats :data="mouse" :history="mouseHistory" :day="day" />
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div class="section-heading">
+              <span class="section-eyebrow"><i>03</i>Trend</span>
+              <h2 class="section-title">点击趋势</h2>
+            </div>
+            <div class="segmented" role="group" aria-label="时间范围">
+              <button type="button" :aria-pressed="range === 7" @click="range = 7">
+                7 天
+              </button>
+              <button type="button" :aria-pressed="range === 30" @click="range = 30">
+                30 天
+              </button>
+            </div>
+          </div>
+          <TrendChart
+            :points="mouseHistory"
+            :range-days="range"
+            :to="day"
+            aria-label="鼠标点击趋势"
+          />
+        </section>
+      </template>
     </template>
 
     <SettingsPanel

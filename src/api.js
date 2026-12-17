@@ -225,13 +225,30 @@ export function fetchKeyHistory(keyCode, from, to, deviceId) {
   return getJSON(`/api/key/${keyCode}/history?${params}`);
 }
 
+export function fetchMouse(day, deviceId) {
+  const params = new URLSearchParams();
+  if (day) params.set("day", day);
+  withDevice(params, deviceId);
+  const q = params.toString();
+  return getJSON(`/api/mouse${q ? `?${q}` : ""}`);
+}
+
+export function fetchMouseHistory(from, to, deviceId) {
+  const params = new URLSearchParams();
+  params.set("from", from);
+  params.set("to", to);
+  withDevice(params, deviceId);
+  return getJSON(`/api/mouse/history?${params}`);
+}
+
 export function fetchCurrentUser() {
   return getJSON("/api/v1/users/current");
 }
 
 /** period: "day" | "week" (last 7 days ending at `day`). */
-export function fetchLeaderboard(period = "day", day = todayISO(), limit = 50) {
-  const params = new URLSearchParams({ period, day, limit: String(limit) });
+/** metric: "keyboard" (keystrokes) | "mouse" (clicks). */
+export function fetchLeaderboard(period = "day", day = todayISO(), limit = 50, metric = "keyboard") {
+  const params = new URLSearchParams({ period, day, limit: String(limit), metric });
   return getJSON(`/api/v1/leaderboard?${params}`);
 }
 
