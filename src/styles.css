@@ -3797,6 +3797,17 @@ a.landing-platform-dl:active {
   color: #1f9d55;
 }
 
+.landing-platform-version {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.landing-platform-version::before {
+  content: "·";
+  margin-right: 6px;
+}
+
 .landing-platform-status i {
   width: 7px;
   height: 7px;

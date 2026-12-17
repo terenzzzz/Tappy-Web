@@ -104,12 +104,7 @@ VITE_API_BASE_URL=http://127.0.0.1:3847
 
 「平台支持」以卡片形式展示 macOS / Windows（已支持）与 Linux（即将推出）。顶部导航栏与首屏按钮区均有 GitHub 入口，指向 `https://github.com/terenzzzz/Tappy`（常量 `GITHUB_URL` 位于 `LandingPage.vue`）。
 
-客户端下载分平台直链（默认指向 GitHub Release v1.0.0）：
-
-| 平台 | 默认地址 | 环境变量覆盖 |
-|------|----------|--------------|
-| macOS | `https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy-1.0.0.dmg` | `VITE_MACOS_DOWNLOAD_URL` |
-| Windows | `https://github.com/terenzzzz/Tappy/releases/download/v1.0.0/Tappy_1.0.0_x64-setup.exe` | `VITE_WINDOWS_DOWNLOAD_URL` |
+客户端下载地址不再写死在前端：落地页「平台支持」卡片和教程页的下载按钮在页面加载时请求后端 `GET /api/v1/releases`（`src/releases.js`），拿到各平台最新版本与直链；发新版本只需改后端 `.env` 里的 `RELEASE_MACOS_*` / `RELEASE_WINDOWS_*` 并重启后端，网页和客户端检查更新共用这一份配置，无需重新构建前端。接口不可用或某平台未配置时，按钮回退到 `VITE_MACOS_DOWNLOAD_URL` / `VITE_WINDOWS_DOWNLOAD_URL`（未设置则为 Releases 页 `VITE_CLIENT_DOWNLOAD_URL`）。
 
 首页 Banner 右侧的仪表盘预览旁叠加了一张浮动的鼠标小卡片（今日点击数、较昨天涨跌、鼠标示意图，以及滚轮格数 / 移动距离 / 侧键次数；桌面宽度下卡片叠在预览面板右下角，向右探出 64px、向下探出 30px）。面板和小卡片包在同一个容器里一起上下浮动，不会各动各的；屏幕宽度 ≤ 980px 时布局保持不变，整体按宽度等比缩小（`zoom`，缩放系数由 `LandingPage.vue` 里的 `bannerZoom` 根据视口宽度计算）。鼠标示意图抽成了 `MouseFigure.vue`，仪表盘 / 首页热力图与 Banner 小图共用同一套绘制与配色。
 
@@ -123,7 +118,7 @@ VITE_API_BASE_URL=http://127.0.0.1:3847
 
 `/leaderboard` 与首页排行榜预览都有「键盘 | 鼠标」切换，并可选「今天 / 7 天」：键盘榜按按键总次数排名，鼠标榜按点击总次数（左 / 右 / 中 / 前进 / 后退 / 其他键之和，不含滚轮与移动距离）排名。对应后端接口 `GET /api/v1/leaderboard?metric=keyboard|mouse`（`api.js` 的 `fetchLeaderboard` 第 4 个参数），不传默认 `keyboard`。
 
-首页「平台支持」卡片里 macOS / Windows 各有独立下载按钮；首屏「下载客户端」按钮点击后平滑滚动到「平台支持」区块。使用教程页的下载按钮同样分平台。发新版本时改上述变量（或 `src/config.js` 默认值）即可。
+首页「平台支持」卡片里 macOS / Windows 各有独立下载按钮；首屏「下载客户端」按钮点击后平滑滚动到「平台支持」区块。使用教程页的下载按钮同样分平台。
 
 ## 目录说明
 

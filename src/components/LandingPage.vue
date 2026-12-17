@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { formatNumber, offsetDay, probeSystemStatus, todayISO } from "../api.js";
-import { MACOS_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../config.js";
+import { loadReleases, releases } from "../releases.js";
 import { isLoggedIn } from "../settings.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 import ComboList from "./ComboList.vue";
@@ -393,7 +393,13 @@ const platforms = [
     name: "macOS",
     status: "on",
     label: "已支持",
-    href: MACOS_DOWNLOAD_URL,
+    // Download URLs come from the backend (GET /api/v1/releases); read lazily so they update when loaded.
+    get href() {
+      return releases.macos.url;
+    },
+    get version() {
+      return releases.macos.version;
+    },
     action: "下载 .dmg"
   },
   {
@@ -401,7 +407,12 @@ const platforms = [
     name: "Windows",
     status: "on",
     label: "已支持",
-    href: WINDOWS_DOWNLOAD_URL,
+    get href() {
+      return releases.windows.url;
+    },
+    get version() {
+      return releases.windows.version;
+    },
     action: "下载 .exe"
   },
   { id: "linux", name: "Linux", status: "soon", label: "即将推出", href: "", action: "敬请期待" }
@@ -523,6 +534,7 @@ async function scrollToSection(event, id) {
 }
 
 onMounted(() => {
+  void loadReleases();
   document.title = "Tappy — 键盘与鼠标习惯分析";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
@@ -799,6 +811,7 @@ onUnmounted(() => {
             <strong>{{ item.name }}</strong>
             <span class="landing-platform-status">
               <i aria-hidden="true" />{{ item.label }}
+              <em v-if="item.version" class="landing-platform-version">v{{ item.version }}</em>
             </span>
           </span>
           <a

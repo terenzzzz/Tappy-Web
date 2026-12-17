@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { MACOS_DOWNLOAD_URL, WINDOWS_DOWNLOAD_URL } from "../config.js";
+import { loadReleases, releases } from "../releases.js";
 import { isLoggedIn } from "../settings.js";
 import SiteFooter from "./SiteFooter.vue";
 
@@ -38,7 +38,9 @@ const platforms = [
     id: "macos",
     name: "macOS",
     available: true,
-    href: MACOS_DOWNLOAD_URL,
+    get href() {
+      return releases.macos.url;
+    },
     actionLabel: "下载 macOS 版（.dmg）",
     steps: [
       "下载并安装官方 macOS 客户端，然后打开应用。",
@@ -51,7 +53,9 @@ const platforms = [
     id: "windows",
     name: "Windows",
     available: true,
-    href: WINDOWS_DOWNLOAD_URL,
+    get href() {
+      return releases.windows.url;
+    },
     actionLabel: "下载 Windows 版（.exe）",
     steps: [
       "下载并安装官方 Windows 客户端，然后打开应用。",
@@ -110,6 +114,7 @@ function updateNavScrolled() {
 }
 
 onMounted(() => {
+  void loadReleases();
   document.title = "使用教程 · Tappy";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
