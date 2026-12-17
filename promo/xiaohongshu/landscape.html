@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Tappy 横屏宣传</title>
+  <style>
+    @font-face {
+      font-family: "Noto SC";
+      src: url("./fonts/NotoSansSC-Regular.ttf") format("truetype");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "Noto SC";
+      src: url("./fonts/NotoSansSC-Medium.ttf") format("truetype");
+      font-weight: 500;
+    }
+    @font-face {
+      font-family: "Noto SC";
+      src: url("./fonts/NotoSansSC-Bold.ttf") format("truetype");
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: "Noto SC";
+      src: url("./fonts/NotoSansSC-Black.ttf") format("truetype");
+      font-weight: 900;
+    }
+    @font-face {
+      font-family: "Long Cang";
+      src: url("./fonts/LongCang-Regular.ttf") format("truetype");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "Caveat";
+      src: url("./fonts/Caveat-Medium.ttf") format("truetype");
+      font-weight: 500;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: "Noto SC", sans-serif;
+      color: #14213a;
+      -webkit-font-smoothing: antialiased;
+      background: #f4f8fe;
+    }
+    .board {
+      width: 1920px;
+      height: 1080px;
+      position: relative;
+      background:
+        radial-gradient(900px 520px at 8% 18%, rgba(170, 210, 255, 0.5), transparent 58%),
+        radial-gradient(820px 480px at 92% 12%, rgba(140, 195, 255, 0.4), transparent 55%),
+        radial-gradient(900px 500px at 70% 100%, rgba(210, 230, 255, 0.7), transparent 50%),
+        linear-gradient(180deg, #f6f9ff 0%, #eaf1fb 100%);
+    }
+    .header {
+      position: relative;
+      z-index: 3;
+      padding: 36px 80px 0;
+      text-align: center;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .brand img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(10, 58, 122, 0.18));
+    }
+    h1 {
+      margin-top: 18px;
+      font-size: 58px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+      overflow: visible;
+    }
+    h1 .mark {
+      position: relative;
+      display: inline-block;
+      padding-bottom: 6px;
+    }
+    h1 .mark svg {
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      bottom: 0;
+      width: calc(100% + 12px);
+      height: 18px;
+      overflow: visible;
+    }
+    .sub {
+      margin-top: 16px;
+      font-size: 22px;
+      font-weight: 500;
+      color: #4d5f7d;
+    }
+    .pills {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+    }
+    .pills span {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #cfe0f6;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0a3a7a;
+      box-shadow: 0 6px 16px rgba(10, 40, 90, 0.05);
+    }
+    .pills svg { width: 18px; height: 18px; }
+
+    .stage {
+      position: absolute;
+      left: 70px;
+      right: 70px;
+      top: 318px;
+      bottom: 24px;
+    }
+    .win {
+      position: absolute;
+      background: #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow:
+        0 28px 70px rgba(10, 30, 70, 0.14),
+        0 2px 0 rgba(255,255,255,0.8) inset;
+      border: 1px solid rgba(10, 58, 122, 0.08);
+    }
+    .bar {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      background: #f8faf8;
+      border-bottom: 1px solid #e7eee9;
+      font-size: 14px;
+      font-weight: 700;
+      color: #33473c;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: block;
+    }
+    .dots i:nth-child(1) { background: #f87171; }
+    .dots i:nth-child(2) { background: #fbbf24; }
+    .dots i:nth-child(3) { background: #34d399; }
+    .bar .name { flex: 1; }
+    .ok {
+      color: #0071e3;
+      font-size: 13px;
+    }
+    .win img.screen {
+      width: 100%;
+      height: calc(100% - 46px);
+      object-fit: cover;
+      object-position: left top;
+      display: block;
+    }
+    .main img.screen { height: 100%; }
+    .main {
+      width: 1220px;
+      height: 690px;
+      left: 36px;
+      top: 10px;
+      transform: rotate(-1.1deg);
+      z-index: 1;
+    }
+    .side {
+      width: 430px;
+      height: 560px;
+      right: 36px;
+      top: 78px;
+      transform: rotate(3.4deg);
+      z-index: 2;
+    }
+    .icon-tile {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      width: 118px;
+      height: 118px;
+      border-radius: 32px;
+      background: #fff;
+      box-shadow: 0 18px 36px rgba(10, 40, 90, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(-14deg);
+      z-index: 4;
+    }
+    .icon-tile img { width: 88px; height: 88px; object-fit: contain; }
+    .media {
+      position: absolute;
+      right: 8px;
+      bottom: 22px;
+      width: 150px;
+      height: 150px;
+      border-radius: 28px;
+      overflow: visible;
+      z-index: 4;
+      transform: rotate(8deg);
+    }
+    .media img {
+      width: 150px;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 28px;
+      box-shadow: 0 16px 32px rgba(10, 40, 90, 0.16);
+      display: block;
+    }
+    .dl {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #0071e3;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 16px rgba(22, 163, 74, 0.35);
+    }
+    .note {
+      position: absolute;
+      font-family: "Long Cang", "Caveat", cursive;
+      color: #0071e3;
+      z-index: 6;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .note.left {
+      left: 56px;
+      top: 248px;
+      font-size: 32px;
+      transform: rotate(-8deg);
+      color: #3a7fd0;
+    }
+    .note.right {
+      right: 64px;
+      top: 188px;
+      font-size: 40px;
+      transform: rotate(12deg);
+    }
+    .spark {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .spark.a { left: 96px; bottom: 150px; }
+    .spark.b { right: 178px; bottom: 178px; }
+
+    /* ===== Tappy 覆盖：hero 仪表盘居中放大 ===== */
+    h1 .mark svg path { stroke: #4da3ff; }
+    .stage {
+      left: 0; right: 0; top: 300px; bottom: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 1100px; height: 560px;
+      transform: translate(-50%, -46%);
+      background: radial-gradient(closest-side, rgba(0, 113, 227, 0.20), transparent 100%);
+      filter: blur(30px);
+    }
+    .hero {
+      position: relative;
+      width: 880px;
+      margin-top: 6px;
+      filter: drop-shadow(0 30px 50px rgba(10, 40, 90, 0.24));
+    }
+    .hero img { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <section class="board">
+    <header class="header">
+      <div class="brand">
+        <img src="./assets/logo.png" alt="" />
+        Tappy
+      </div>
+      <h1>
+        键盘鼠标习惯
+        <span class="mark">一图看清
+          <svg viewBox="0 0 220 16" preserveAspectRatio="none">
+            <path d="M2 11 C 40 4, 90 15, 140 8 S 200 12, 218 7" fill="none" stroke-width="7" stroke-linecap="round"/>
+          </svg>
+        </span>
+      </h1>
+      <p class="sub">多设备静默采集，网页统一查看热力图、高频键、组合键与趋势。</p>
+      <div class="pills">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+          高频按键
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v7M7 10h10"/></svg>
+          鼠标统计
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          多设备同步
+        </span>
+      </div>
+    </header>
+    <div class="stage">
+      <div class="hero"><img src="./assets/ui-hero.png" alt="Tappy 仪表盘预览" /></div>
+    </div>
+  </section>
+</body>
+</html>

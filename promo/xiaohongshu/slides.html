@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1080" />
+  <title>Tappy 小红书宣传图</title>
+  <style>
+    @font-face { font-family: "Noto SC"; src: url("./fonts/NotoSansSC-Regular.ttf") format("truetype"); font-weight: 400; }
+    @font-face { font-family: "Noto SC"; src: url("./fonts/NotoSansSC-Medium.ttf") format("truetype"); font-weight: 500; }
+    @font-face { font-family: "Noto SC"; src: url("./fonts/NotoSansSC-Bold.ttf") format("truetype"); font-weight: 700; }
+    @font-face { font-family: "Noto SC"; src: url("./fonts/NotoSansSC-Black.ttf") format("truetype"); font-weight: 900; }
+
+    :root {
+      --blue: #0071e3;
+      --blue-deep: #0a3a7a;
+      --navy: #071a3a;
+      --ink: #14213a;
+      --muted: #4d5f7d;
+      --soft: #e6f0fd;
+      --paper: #f3f6fb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1440px;
+      overflow: hidden;
+      background: var(--navy);
+      font-family: "Noto SC", "WenQuanYi Zen Hei", sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      display: none;
+      width: 1080px;
+      height: 1440px;
+      position: relative;
+      overflow: hidden;
+      padding: 56px 56px 52px;
+      flex-direction: column;
+    }
+    .slide.is-on { display: flex; }
+
+    .top { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 900; letter-spacing: 0.02em; }
+    .brand img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(10, 58, 122, 0.18)); }
+    .pager { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; opacity: 0.72; }
+
+    .foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* ========== 01 COVER ========== */
+    .cover {
+      background:
+        radial-gradient(1100px 700px at 110% -10%, rgba(120, 190, 255, 0.45), transparent 55%),
+        radial-gradient(900px 600px at -20% 110%, rgba(0, 113, 227, 0.55), transparent 50%),
+        linear-gradient(165deg, #06173a 0%, #0a4aa8 52%, #1d8cff 100%);
+      color: #f4f9ff;
+    }
+    .cover .brand, .cover .pager { color: #eaf3ff; }
+    .cover-mid {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 40px;
+      min-height: 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.24);
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 30px;
+    }
+    .cover h1 {
+      font-size: 96px;
+      line-height: 1.1;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .cover h1 em { font-style: normal; color: #bfe0ff; }
+    .cover .sub {
+      margin-top: 22px;
+      font-size: 28px;
+      font-weight: 500;
+      color: rgba(244,249,255,0.92);
+      max-width: 860px;
+      line-height: 1.45;
+    }
+    .cover-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+    .cover-tags span {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 14px;
+      background: rgba(6, 23, 58, 0.32);
+      border: 1px solid rgba(255,255,255,0.18);
+      display: flex;
+      align-items: center;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .cover-visual {
+      position: relative;
+      margin-top: 40px;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+    .cover-visual img.hero {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 900px;
+      transform: translateX(-50%);
+      filter: drop-shadow(0 28px 48px rgba(3, 14, 40, 0.38));
+    }
+    .cover .foot {
+      color: #ecf4ff;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      position: relative;
+      z-index: 2;
+    }
+    .cover-visual::after {
+      content: "";
+      position: absolute;
+      left: -60px; right: -60px; bottom: -60px;
+      height: 110px;
+      background: linear-gradient(transparent, rgba(10, 74, 168, 0.0));
+    }
+
+    /* ========== paper slides ========== */
+    .paper {
+      background:
+        radial-gradient(800px 500px at 100% 0%, rgba(0, 113, 227, 0.10), transparent 50%),
+        var(--paper);
+    }
+    .paper .brand { color: var(--blue-deep); }
+    .paper .pager { color: var(--muted); }
+    .kicker { margin-top: 48px; font-size: 22px; font-weight: 700; color: var(--blue); letter-spacing: 0.12em; }
+    .title { margin-top: 14px; font-size: 64px; line-height: 1.12; font-weight: 900; letter-spacing: -0.03em; }
+    .desc { margin-top: 16px; font-size: 26px; line-height: 1.45; color: var(--muted); font-weight: 500; }
+    .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .pills span {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #cfe0f6;
+      display: flex;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--blue-deep);
+    }
+    .paper .foot { margin-top: 22px; color: var(--muted); font-size: 20px; }
+    .paper .foot strong { color: var(--blue-deep); }
+
+    .card {
+      flex: none;
+      background: #fff;
+      border-radius: 26px;
+      box-shadow: 0 14px 34px rgba(10, 40, 90, 0.10);
+      border: 1px solid rgba(10, 58, 122, 0.06);
+      overflow: hidden;
+    }
+    .card img { display: block; width: 100%; }
+    .card.pad { padding: 22px 24px; }
+    .card.pad img { width: 74%; margin: 0 auto; }
+    .shots {
+      margin-top: 26px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+    }
+    .tiles { display: flex; gap: 14px; }
+    .tile { flex: 1; background: #fff; border-radius: 22px; padding: 24px 22px; box-shadow: 0 8px 22px rgba(10, 40, 90, 0.07); }
+    .tile small { display: block; font-size: 16px; font-weight: 700; color: var(--blue); letter-spacing: 0.08em; margin-bottom: 8px; }
+    .tile b { display: block; font-size: 30px; font-weight: 900; }
+    .tile p { margin-top: 8px; font-size: 19px; line-height: 1.4; color: var(--muted); font-weight: 500; }
+    .caption {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    /* ========== 02 PAIN ========== */
+    .pain-list { margin-top: 44px; display: flex; flex-direction: column; gap: 30px; }
+    .pain-card {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      background: #fff;
+      border-radius: 28px;
+      padding: 46px 40px 44px;
+      box-shadow: 0 10px 28px rgba(10, 40, 90, 0.07);
+    }
+    .num {
+      flex-shrink: 0;
+      width: 68px; height: 68px;
+      border-radius: 20px;
+      background: var(--soft);
+      color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 900;
+    }
+    .pain-card h3 { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; }
+    .pain-card p { margin-top: 12px; font-size: 25px; line-height: 1.45; color: var(--muted); font-weight: 500; }
+    .solve {
+      margin-top: auto;
+      background: var(--blue-deep);
+      color: #eef5ff;
+      border-radius: 28px;
+      padding: 28px 32px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .solve b { font-size: 30px; font-weight: 900; }
+    .solve span { font-size: 22px; opacity: 0.86; font-weight: 500; }
+
+    /* ========== 06 CTA ========== */
+    .cta {
+      background:
+        radial-gradient(900px 520px at 0% 100%, rgba(0, 113, 227, 0.16), transparent 50%),
+        #eff4fb;
+    }
+    .scenes { margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .scene { background: #fff; border-radius: 24px; padding: 30px 28px 28px; box-shadow: 0 8px 22px rgba(10, 40, 90, 0.06); }
+    .scene small { display: block; font-size: 16px; font-weight: 700; color: var(--blue); letter-spacing: 0.08em; margin-bottom: 8px; }
+    .scene b { display: block; font-size: 34px; font-weight: 900; }
+    .scene p { margin-top: 8px; font-size: 21px; line-height: 1.4; color: var(--muted); font-weight: 500; }
+    .steps { margin-top: 22px; display: flex; gap: 12px; }
+    .steps li { flex: 1; list-style: none; background: #fff; border-radius: 22px; padding: 26px 20px; box-shadow: 0 8px 22px rgba(10, 40, 90, 0.06); }
+    .steps strong { display: block; font-size: 18px; color: var(--blue); margin-bottom: 6px; }
+    .steps span { font-size: 24px; font-weight: 800; line-height: 1.3; }
+    .cta-box {
+      margin-top: 22px;
+      background: var(--blue-deep);
+      color: #eef5ff;
+      border-radius: 32px;
+      padding: 34px 32px 32px;
+      display: flex; gap: 28px; align-items: center;
+    }
+    .cta-box img { width: 250px; height: 250px; border-radius: 24px; background: #fff; flex-shrink: 0; padding: 8px; }
+    .cta-box h3 { font-size: 34px; font-weight: 900; line-height: 1.25; }
+    .cta-box p { margin-top: 10px; font-size: 22px; line-height: 1.45; opacity: 0.9; font-weight: 500; }
+    .url { margin-top: 14px; font-size: 20px; font-weight: 700; opacity: 0.9; word-break: break-all; }
+    .cta .foot { margin-top: auto; }
+  </style>
+</head>
+<body>
+  <!-- 01 -->
+  <section class="slide cover" data-p="1">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">01 / 07</div>
+    </div>
+    <div class="cover-mid">
+      <div class="eyebrow">免费 · macOS / Windows 客户端</div>
+      <h1>你每天敲了<br><em>多少下</em>键盘？</h1>
+      <p class="sub">Tappy 静默记录键盘与鼠标，用热力图和趋势告诉你答案</p>
+      <div class="cover-tags">
+        <span>键盘热力图</span>
+        <span>鼠标热力图</span>
+        <span>多设备同步</span>
+        <span>排行榜</span>
+      </div>
+      <div class="cover-visual">
+        <img class="hero" src="./assets/ui-hero.png" alt="Tappy 仪表盘预览" />
+      </div>
+    </div>
+    <div class="foot">
+      <span>键盘与鼠标习惯分析</span>
+      <span>tappy.terenzzzz.cn</span>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="slide paper" data-p="2">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">02 / 07</div>
+    </div>
+    <div class="kicker">痛点</div>
+    <h2 class="title">每天敲几万下<br>却完全没数</h2>
+    <p class="desc">换键盘、改键位、调快捷键，全凭感觉。真实的输入习惯，你其实并不了解。</p>
+    <div class="pain-list">
+      <article class="pain-card">
+        <div class="num">01</div>
+        <div>
+          <h3>哪些键用得最多？</h3>
+          <p>想买新键盘、重新映射按键，却说不清自己最依赖哪几个键。</p>
+        </div>
+      </article>
+      <article class="pain-card">
+        <div class="num">02</div>
+        <div>
+          <h3>快捷键到底用了几次？</h3>
+          <p>Ctrl+C、Ctrl+V、Ctrl+Z 谁最高频？没有数据，优化效率无从下手。</p>
+        </div>
+      </article>
+      <article class="pain-card">
+        <div class="num">03</div>
+        <div>
+          <h3>多台电脑，数据各记各的</h3>
+          <p>Mac 写代码、Windows 打游戏，想看一份合计的总账很难。</p>
+        </div>
+      </article>
+    </div>
+    <div class="solve">
+      <b>装上 Tappy，把输入习惯变成数据</b>
+      <span>客户端静默采集，网页统一查看。</span>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="slide paper" data-p="3">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">03 / 07</div>
+    </div>
+    <div class="kicker">功能 01</div>
+    <h2 class="title">键盘热力图<br>输入习惯一眼看穿</h2>
+    <p class="desc">颜色越深，敲得越多。高频键、组合键、每日趋势都能回看。</p>
+    <div class="pills">
+      <span>键盘热力图</span>
+      <span>高频按键</span>
+      <span>组合键统计</span>
+      <span>macOS / Windows 布局</span>
+    </div>
+    <div class="shots">
+      <div class="card"><img src="./assets/ui-heatmap.png" alt="键盘热力图" /></div>
+      <div class="card"><img src="./assets/ui-combos.png" alt="组合键统计" /></div>
+    </div>
+    <div class="foot"><strong>数据说话</strong><span>Space、W、A、S 谁是你的本命键？</span></div>
+  </section>
+
+  <!-- 04 -->
+  <section class="slide paper" data-p="4">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">04 / 07</div>
+    </div>
+    <div class="kicker">功能 02</div>
+    <h2 class="title">不只键盘<br>鼠标也画出来</h2>
+    <p class="desc">左键、右键、滚轮、侧键各用了多少，鼠标今天走了多远，一看便知。</p>
+    <div class="pills">
+      <span>鼠标热力图</span>
+      <span>移动距离</span>
+      <span>滚轮统计</span>
+      <span>点击趋势</span>
+    </div>
+    <div class="shots">
+      <div class="card"><img src="./assets/ui-mouse-heatmap.png" alt="鼠标热力图" /></div>
+      <div class="card"><img src="./assets/ui-mouse-stats.png" alt="鼠标数据分析" /></div>
+    </div>
+    <div class="foot"><strong>今天鼠标走了 569 米</strong><span>约 1.42 圈标准操场（示例数据）</span></div>
+  </section>
+
+  <!-- 05 -->
+  <section class="slide paper" data-p="5">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">05 / 07</div>
+    </div>
+    <div class="kicker">功能 03</div>
+    <h2 class="title">多设备同步<br>按天按设备回看</h2>
+    <p class="desc">同一账号多台电脑各自记账，网页看合计，也能只看某一台。</p>
+    <div class="pills">
+      <span>一个账号多台设备</span>
+      <span>日期切换</span>
+      <span>设备筛选</span>
+      <span>每日趋势</span>
+    </div>
+    <div class="shots">
+      <div class="card"><img src="./assets/ui-devices.png" alt="多设备同步" /></div>
+      <div class="card pad"><img src="./assets/ui-filter.png" alt="按日期和设备过滤" /></div>
+    </div>
+    <div class="foot"><strong>Mac + Windows</strong><span>两台电脑，一份总账</span></div>
+  </section>
+
+  <!-- 06 -->
+  <section class="slide paper" data-p="6">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">06 / 07</div>
+    </div>
+    <div class="kicker">功能 04</div>
+    <h2 class="title">排行榜<br>和大家比一比</h2>
+    <p class="desc">自愿加入，和其他用户比较今天或近 7 天的按键次数、鼠标点击数。</p>
+    <div class="pills">
+      <span>键盘榜</span>
+      <span>鼠标榜</span>
+      <span>今天 / 7 天</span>
+      <span>可匿名显示</span>
+    </div>
+    <div class="shots">
+      <div class="card"><img src="./assets/ui-leaderboard.png" alt="键盘排行榜" /></div>
+      <div class="tiles">
+        <div class="tile"><small>榜单</small><b>键盘 / 鼠标</b><p>按键次数、点击数各一榜</p></div>
+        <div class="tile"><small>范围</small><b>今天 / 7 天</b><p>短跑冲刺，长跑比耐力</p></div>
+        <div class="tile"><small>隐私</small><b>可匿名</b><p>昵称自选，随时退出</p></div>
+      </div>
+    </div>
+    <div class="foot"><strong>默认不参与</strong><span>想加入再加入，随时可以退出</span></div>
+  </section>
+
+  <!-- 07 -->
+  <section class="slide paper cta" data-p="7">
+    <div class="top">
+      <div class="brand"><img src="./assets/logo.png" alt="" /> Tappy</div>
+      <div class="pager">07 / 07</div>
+    </div>
+    <div class="kicker">现在就试</div>
+    <h2 class="title">免费使用<br>注册即可开始</h2>
+    <p class="desc">注册账号、安装客户端、打开仪表盘，三步就能看到自己的数据。</p>
+    <div class="scenes">
+      <div class="scene"><small>场景 01</small><b>打字复盘</b><p>看清自己的输入节奏</p></div>
+      <div class="scene"><small>场景 02</small><b>快捷键优化</b><p>找出真正高频的组合键</p></div>
+      <div class="scene"><small>场景 03</small><b>鼠标自检</b><p>点击、滚轮、移动一目了然</p></div>
+      <div class="scene"><small>场景 04</small><b>排行榜 PK</b><p>自愿加入，可匿名，随时退出</p></div>
+    </div>
+    <ol class="steps">
+      <li><strong>STEP 1</strong><span>网页注册账号</span></li>
+      <li><strong>STEP 2</strong><span>安装客户端并登录</span></li>
+      <li><strong>STEP 3</strong><span>打开仪表盘查看</span></li>
+    </ol>
+    <div class="cta-box">
+      <img src="./assets/qr-web.png" alt="Tappy 网站二维码" />
+      <div>
+        <h3>扫码打开<br>Tappy 官网</h3>
+        <p>下载 macOS / Windows 客户端<br>免费注册 · 立即体验</p>
+        <div class="url">tappy.terenzzzz.cn</div>
+      </div>
+    </div>
+    <div class="foot">
+      <strong>给爱折腾输入习惯的你</strong>
+      <span>键盘 · 鼠标 · 多设备 · 一次看全</span>
+    </div>
+  </section>
+
+  <script>
+    const p = new URLSearchParams(location.search).get("p") || "1";
+    document.querySelectorAll(".slide").forEach((el) => {
+      el.classList.toggle("is-on", el.dataset.p === p);
+    });
+  </script>
+</body>
+</html>
