@@ -123,7 +123,16 @@ const demoTrendSum = demoTrendPoints.reduce((sum, item) => sum + item.total, 0);
 const demoTrendPeak = Math.max(...demoTrendPoints.map((item) => item.total));
 
 const demoMouse = {
-  clicks: { left: 1240, right: 210, middle: 36, back: 128, forward: 57, other: 0, total: 1671 },
+  clicks: {
+    left: 1240,
+    right: 210,
+    middle: 36,
+    back: 128,
+    forward: 57,
+    other: 0,
+    double: 94,
+    total: 1671
+  },
   scroll: { up: 2860, down: 3420, total: 6280 },
   distancePx: 2150000
 };
@@ -143,13 +152,31 @@ const demoMouseAllDelta = Math.round(
 const demoMouseByDevice = {
   all: { ...demoMouse, delta: demoMouseAllDelta },
   mac: {
-    clicks: { left: 720, right: 130, middle: 14, back: 48, forward: 19, other: 0, total: 931 },
+    clicks: {
+      left: 720,
+      right: 130,
+      middle: 14,
+      back: 48,
+      forward: 19,
+      other: 0,
+      double: 52,
+      total: 931
+    },
     scroll: { up: 1760, down: 2040, total: 3800 },
     distancePx: 1180000,
     delta: 12
   },
   win: {
-    clicks: { left: 520, right: 80, middle: 22, back: 80, forward: 38, other: 0, total: 740 },
+    clicks: {
+      left: 520,
+      right: 80,
+      middle: 22,
+      back: 80,
+      forward: 38,
+      other: 0,
+      double: 42,
+      total: 740
+    },
     scroll: { up: 1100, down: 1380, total: 2480 },
     distancePx: 970000,
     delta: 26
@@ -828,6 +855,10 @@ onUnmounted(() => {
               <li>
                 <span>侧键</span>
                 <strong>{{ formatNumber(demoMouseSideClicks) }} 次</strong>
+              </li>
+              <li>
+                <span>双击</span>
+                <strong>{{ formatNumber(demoActiveMouse.clicks.double || 0) }} 次</strong>
               </li>
             </ul>
           </div>

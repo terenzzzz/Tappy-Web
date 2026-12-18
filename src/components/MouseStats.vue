@@ -18,12 +18,27 @@ const METERS_PER_PX = 0.0254 / 96;
 const clicks = computed(() => props.data?.clicks ?? {});
 const scroll = computed(() => props.data?.scroll ?? {});
 const clickTotal = computed(() => Number(clicks.value.total) || 0);
+const doubleClicks = computed(() => Number(clicks.value.double) || 0);
 const distancePx = computed(() => Number(props.data?.distancePx) || 0);
 const meters = computed(() => distancePx.value * METERS_PER_PX);
 
 const isEmpty = computed(
-  () => clickTotal.value <= 0 && !(scroll.value.total > 0) && distancePx.value <= 0
+  () =>
+    clickTotal.value <= 0 &&
+    doubleClicks.value <= 0 &&
+    !(scroll.value.total > 0) &&
+    distancePx.value <= 0
 );
+
+/** Share of left clicks that were part of a double-click (each double uses 2 lefts). */
+const doubleHint = computed(() => {
+  const dbl = doubleClicks.value;
+  const left = Number(clicks.value.left) || 0;
+  if (dbl <= 0) return "还没有双击记录";
+  if (left <= 0) return "客户端按时间窗判定";
+  const pct = Math.min(100, Math.round(((dbl * 2) / left) * 100));
+  return `约占左键 ${pct}%`;
+});
 
 /** Integer metres animate; kilometres / sub-10 m values need decimals so they stay plain text. */
 function formatLength(m) {
@@ -54,11 +69,19 @@ const dayDelta = computed(() => {
   return { prevTotal, pct, kind: pct > 0 ? "up" : pct < 0 ? "down" : "flat" };
 });
 
+const deltaArrow = computed(() => {
+  const d = dayDelta.value;
+  if (!d) return "";
+  if (d.kind === "up") return "↑";
+  if (d.kind === "down") return "↓";
+  return "";
+});
+
 const deltaText = computed(() => {
   const d = dayDelta.value;
   if (!d || d.kind === "none") return "—";
   if (d.kind === "flat") return "持平";
-  return `${d.kind === "up" ? "↑" : "↓"} ${Math.abs(d.pct)}%`;
+  return `${Math.abs(d.pct)}%`;
 });
 
 const deltaHint = computed(() => {
@@ -96,13 +119,6 @@ const scrolledHint = computed(() => {
         <span class="mouse-tile-sub">{{ distanceFun }}</span>
       </div>
       <div class="mouse-tile">
-        <span class="mouse-tile-label">较前一天</span>
-        <p class="mouse-tile-value" :class="dayDelta ? `is-${dayDelta.kind}` : ''">
-          {{ deltaText }}
-        </p>
-        <span class="mouse-tile-sub">{{ deltaHint }}</span>
-      </div>
-      <div class="mouse-tile">
         <span class="mouse-tile-label">滚过多长</span>
         <p class="mouse-tile-value">
           <AnimatedNumber v-if="scrolled.number != null" :value="scrolled.number" />
@@ -110,6 +126,27 @@ const scrolledHint = computed(() => {
           <span class="mouse-tile-unit">{{ scrolled.unit }}</span>
         </p>
         <span class="mouse-tile-sub">{{ scrolledHint }}</span>
+      </div>
+      <div class="mouse-tile">
+        <span class="mouse-tile-label">双击</span>
+        <p class="mouse-tile-value">
+          <AnimatedNumber :value="doubleClicks" />
+          <span class="mouse-tile-unit">次</span>
+        </p>
+        <span class="mouse-tile-sub">{{ doubleHint }}</span>
+      </div>
+      <div class="mouse-tile">
+        <span class="mouse-tile-label">较前一天</span>
+        <p class="mouse-tile-value" :class="dayDelta ? `is-${dayDelta.kind}` : ''">
+          <span
+            v-if="deltaArrow"
+            class="mouse-tile-arrow"
+            :class="`is-${dayDelta.kind}`"
+            aria-hidden="true"
+          >{{ deltaArrow }}</span>
+          {{ deltaText }}
+        </p>
+        <span class="mouse-tile-sub">{{ deltaHint }}</span>
       </div>
     </div>
   </div>

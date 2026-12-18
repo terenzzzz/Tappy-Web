@@ -5,7 +5,7 @@ import AnimatedNumber from "./AnimatedNumber.vue";
 import MouseFigure from "./MouseFigure.vue";
 
 const props = defineProps({
-  /** Response of GET /mouse: { clicks: {left,right,middle,back,forward,other}, scroll: {up,down} } */
+  /** Response of GET /mouse: { clicks: {left,right,middle,back,forward,other,double?}, scroll: {up,down} } */
   data: { type: Object, default: null }
 });
 
