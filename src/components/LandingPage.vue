@@ -439,6 +439,7 @@ const demoExportPreview = computed(() => {
       : `将导出${dayLabel}的汇总报告`;
   return {
     title,
+    subtitle: `${title} · 全部设备`,
     dayLabel,
     hint,
     showKeys: content !== "mouse",
@@ -447,6 +448,9 @@ const demoExportPreview = computed(() => {
     clicks
   };
 });
+
+/** Demo report header username (matches export PNG promo assets). */
+const demoExportUsername = "Terenzzzz";
 
 const demoExportDialogOpen = ref(false);
 const demoExportImageUrl = ref("");
@@ -489,7 +493,7 @@ function buildDemoExportPayload() {
     to,
     day: `${from}_${to}`,
     dayDisplay: `${fm}月${fd}日 — ${tm}月${td}日 · 7 天`,
-    username: "",
+    username: demoExportUsername,
     deviceLabel: "全部设备",
     keyboardTotal: keyWeek,
     mouseTotal: mouseWeek,
@@ -1374,11 +1378,13 @@ onUnmounted(() => {
               >
                 <div class="landing-export-card-top">
                   <span class="landing-export-brand">Tappy</span>
-                  <span class="landing-export-badge">{{ demoExportPreview.title }}</span>
+                  <span class="landing-export-header">
+                    <strong class="landing-export-user">{{ demoExportUsername }}</strong>
+                    <span class="landing-export-badge">{{ demoExportPreview.subtitle }}</span>
+                  </span>
                 </div>
                 <div class="landing-export-card-meta">
                   <span>{{ demoExportPreview.dayLabel }}</span>
-                  <span>全部设备</span>
                 </div>
                 <div class="landing-export-card-stats">
                   <div v-if="demoExportPreview.showKeys" class="landing-export-stat">

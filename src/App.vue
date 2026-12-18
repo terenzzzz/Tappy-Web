@@ -55,6 +55,9 @@ const selectedCode = ref(null);
 const keyHistory = ref([]);
 const error = ref(null);
 const loading = ref(true);
+/** In-place refresh (date / device / range) — keeps shell visible. */
+const refreshing = ref(false);
+let loadSeq = 0;
 const status = ref(null);
 const healthTone = ref("unknown");
 const settingsOpen = ref(false);
@@ -270,7 +273,7 @@ function openDatePicker() {
 }
 
 function openExportDialog() {
-  if (loading.value || error.value || exporting.value) return;
+  if (loading.value || refreshing.value || error.value || exporting.value) return;
   exportOpen.value = true;
 }
 
@@ -330,10 +333,19 @@ async function loadDevices() {
   }
 }
 
-async function load() {
+async function load({ quiet = false } = {}) {
   if (!isLoggedIn()) {
     loading.value = false;
+    refreshing.value = false;
     return;
+  }
+  const seq = ++loadSeq;
+  if (!quiet) {
+    if (loading.value) {
+      // Initial full-page load already showing "加载中…"
+    } else {
+      refreshing.value = true;
+    }
   }
   try {
     error.value = null;
@@ -349,6 +361,7 @@ async function load() {
       fetchMouse(day.value, deviceId).catch(() => null),
       fetchMouseHistory(from, day.value, deviceId).catch(() => null)
     ]);
+    if (seq !== loadSeq) return;
     status.value = st;
     summary.value = s;
     counts.value = c.keys;
@@ -359,11 +372,14 @@ async function load() {
       ? mh.days.map((d) => ({ day: d.day, total: d.clicks }))
       : [];
     deviceTotals.value = Array.isArray(s.byDevice) ? s.byDevice : [];
-    loading.value = false;
   } catch (err) {
+    if (seq !== loadSeq) return;
     error.value = "无法连接服务器，请稍后重试或重新登录。";
-    loading.value = false;
     console.error(err);
+  } finally {
+    if (seq !== loadSeq) return;
+    loading.value = false;
+    refreshing.value = false;
   }
 }
 
@@ -430,7 +446,7 @@ onMounted(() => {
   pollId = window.setInterval(() => {
     if (isToday.value) {
       void loadDevices();
-      void load();
+      void load({ quiet: true });
     }
   }, 5000);
   healthPollId = window.setInterval(() => {
@@ -614,7 +630,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
           <button
             type="button"
             class="export-report-btn"
-            :disabled="exporting"
+            :disabled="exporting || refreshing"
             title="导出带 Tappy 水印的报告图片"
             @click="openExportDialog"
           >
@@ -637,144 +653,163 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
             导出报告
           </button>
         </div>
-        <div class="hero-stat">
-          <span class="hero-label">{{ heroCountLabel }}</span>
-          <p class="hero-value"><AnimatedNumber :value="heroValue" /></p>
-          <ul v-if="showDeviceShare" class="device-share-list">
-            <li v-for="segment in deviceShareSegments" :key="segment.deviceId">
-              <button
-                type="button"
-                class="device-share-row"
-                :title="`${segment.name} · ${formatNumber(segment.total)}（${segment.percent}%）`"
-                :aria-label="`查看 ${segment.name}，${formatNumber(segment.total)} 次，占 ${segment.percent}%`"
-                @click="selectDeviceFromShare(segment.deviceId)"
-              >
-                <span class="device-share-copy">
-                  <strong>{{ segment.name }}</strong>
-                  <span v-if="segment.platform" class="device-platform">
-                    <PlatformIcon :platform="segment.platformRaw" />
-                    {{ segment.platform }}
-                  </span>
-                </span>
-                <span
-                  class="device-share-track"
-                  :style="{ '--p': String(segment.share) }"
-                  aria-hidden="true"
-                />
-                <span class="device-share-count">
-                  <AnimatedNumber :value="segment.total" />
-                </span>
-              </button>
-            </li>
-          </ul>
-        </div>
       </section>
 
-      <template v-if="!isMouseView">
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>01</i>Heatmap</span>
-              <h2 class="section-title">键盘热力图</h2>
-            </div>
-          </div>
-          <KeyboardHeatmap
-            :counts="counts"
-            :selected-code="selectedCode"
-            :platform="keyboardPlatform"
-            @select="(code) => (selectedCode = code)"
-          />
-        </section>
+      <div
+        class="dashboard-body"
+        :class="{ 'is-refreshing': refreshing }"
+        :aria-busy="refreshing ? 'true' : undefined"
+      >
+        <div
+          v-if="refreshing"
+          class="dashboard-refresh"
+          role="status"
+          aria-live="polite"
+          aria-label="加载中"
+        >
+          <span class="dashboard-spinner" aria-hidden="true" />
+        </div>
 
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>02</i>Top Keys</span>
-              <h2 class="section-title">最常用按键</h2>
-            </div>
+        <div class="dashboard-body-inner">
+          <div class="hero-stat">
+            <span class="hero-label">{{ heroCountLabel }}</span>
+            <p class="hero-value"><AnimatedNumber :value="heroValue" /></p>
+            <ul v-if="showDeviceShare" class="device-share-list">
+              <li v-for="segment in deviceShareSegments" :key="segment.deviceId">
+                <button
+                  type="button"
+                  class="device-share-row"
+                  :title="`${segment.name} · ${formatNumber(segment.total)}（${segment.percent}%）`"
+                  :aria-label="`查看 ${segment.name}，${formatNumber(segment.total)} 次，占 ${segment.percent}%`"
+                  @click="selectDeviceFromShare(segment.deviceId)"
+                >
+                  <span class="device-share-copy">
+                    <strong>{{ segment.name }}</strong>
+                    <span v-if="segment.platform" class="device-platform">
+                      <PlatformIcon :platform="segment.platformRaw" />
+                      {{ segment.platform }}
+                    </span>
+                  </span>
+                  <span
+                    class="device-share-track"
+                    :style="{ '--p': String(segment.share) }"
+                    aria-hidden="true"
+                  />
+                  <span class="device-share-count">
+                    <AnimatedNumber :value="segment.total" />
+                  </span>
+                </button>
+              </li>
+            </ul>
           </div>
-          <TopList :items="summary?.top ?? []" />
-        </section>
 
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>03</i>Combos</span>
-              <h2 class="section-title">组合键</h2>
-            </div>
-          </div>
-          <ComboList :items="combos" />
-        </section>
+          <template v-if="!isMouseView">
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>01</i>Heatmap</span>
+                  <h2 class="section-title">键盘热力图</h2>
+                </div>
+              </div>
+              <KeyboardHeatmap
+                :counts="counts"
+                :selected-code="selectedCode"
+                :platform="keyboardPlatform"
+                @select="(code) => (selectedCode = code)"
+              />
+            </section>
 
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>04</i>Trend</span>
-              <h2 class="section-title">
-                {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
-              </h2>
-            </div>
-            <div class="segmented" role="group" aria-label="时间范围">
-              <button type="button" :aria-pressed="range === 7" @click="range = 7">
-                7 天
-              </button>
-              <button type="button" :aria-pressed="range === 30" @click="range = 30">
-                30 天
-              </button>
-            </div>
-          </div>
-          <TrendChart
-            :points="selectedCode == null ? history : keyHistory"
-            :range-days="range"
-            :to="day"
-          />
-        </section>
-      </template>
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>02</i>Top Keys</span>
+                  <h2 class="section-title">最常用按键</h2>
+                </div>
+              </div>
+              <TopList :items="summary?.top ?? []" />
+            </section>
 
-      <template v-else>
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>01</i>Heatmap</span>
-              <h2 class="section-title">鼠标热力图</h2>
-            </div>
-          </div>
-          <MouseHeatmap :data="mouse" />
-        </section>
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>03</i>Combos</span>
+                  <h2 class="section-title">组合键</h2>
+                </div>
+              </div>
+              <ComboList :items="combos" />
+            </section>
 
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>02</i>Mouse</span>
-              <h2 class="section-title">鼠标统计</h2>
-            </div>
-          </div>
-          <MouseStats :data="mouse" :history="mouseHistory" :day="day" />
-        </section>
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>04</i>Trend</span>
+                  <h2 class="section-title">
+                    {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
+                  </h2>
+                </div>
+                <div class="segmented" role="group" aria-label="时间范围">
+                  <button type="button" :aria-pressed="range === 7" @click="range = 7">
+                    7 天
+                  </button>
+                  <button type="button" :aria-pressed="range === 30" @click="range = 30">
+                    30 天
+                  </button>
+                </div>
+              </div>
+              <TrendChart
+                :points="selectedCode == null ? history : keyHistory"
+                :range-days="range"
+                :to="day"
+              />
+            </section>
+          </template>
 
-        <section class="section">
-          <div class="section-header">
-            <div class="section-heading">
-              <span class="section-eyebrow"><i>03</i>Trend</span>
-              <h2 class="section-title">点击趋势</h2>
-            </div>
-            <div class="segmented" role="group" aria-label="时间范围">
-              <button type="button" :aria-pressed="range === 7" @click="range = 7">
-                7 天
-              </button>
-              <button type="button" :aria-pressed="range === 30" @click="range = 30">
-                30 天
-              </button>
-            </div>
-          </div>
-          <TrendChart
-            :points="mouseHistory"
-            :range-days="range"
-            :to="day"
-            aria-label="鼠标点击趋势"
-          />
-        </section>
-      </template>
+          <template v-else>
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>01</i>Heatmap</span>
+                  <h2 class="section-title">鼠标热力图</h2>
+                </div>
+              </div>
+              <MouseHeatmap :data="mouse" />
+            </section>
+
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>02</i>Mouse</span>
+                  <h2 class="section-title">鼠标统计</h2>
+                </div>
+              </div>
+              <MouseStats :data="mouse" :history="mouseHistory" :day="day" />
+            </section>
+
+            <section class="section">
+              <div class="section-header">
+                <div class="section-heading">
+                  <span class="section-eyebrow"><i>03</i>Trend</span>
+                  <h2 class="section-title">点击趋势</h2>
+                </div>
+                <div class="segmented" role="group" aria-label="时间范围">
+                  <button type="button" :aria-pressed="range === 7" @click="range = 7">
+                    7 天
+                  </button>
+                  <button type="button" :aria-pressed="range === 30" @click="range = 30">
+                    30 天
+                  </button>
+                </div>
+              </div>
+              <TrendChart
+                :points="mouseHistory"
+                :range-days="range"
+                :to="day"
+                aria-label="鼠标点击趋势"
+              />
+            </section>
+          </template>
+        </div>
+      </div>
     </template>
 
     <ExportReportDialog
@@ -797,7 +832,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         () => {
           settingsTick += 1;
           settingsOpen = false;
-          loading = true;
+          refreshing = true;
         }
       "
       @logout="

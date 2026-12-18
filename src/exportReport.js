@@ -23,7 +23,8 @@ import { buildMouseParts } from "./mouseParts.js";
 const W = 1080;
 /** Retina export scale — layout stays at W, pixels are W * SCALE. */
 const EXPORT_SCALE = 2;
-const PAD = 56;
+/** Outer page margin around the card — 0 so the PNG is just the report. */
+const PAD = 0;
 const CARD_INSET = 44;
 const FONT =
   "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', 'PingFang SC', sans-serif";
@@ -31,9 +32,9 @@ const FONT =
 const HEAT = ["#e8e8ed", "#c9ddf7", "#8bb8ef", "#4a8fe0", "#0071e3"];
 
 const COLORS = {
-  bg: "#f5f5f7",
+  bg: "#ffffff",
   surface: "#ffffff",
-  soft: "#f5f5f7",
+  soft: "#f8fafc",
   text: "#1d1d1f",
   secondary: "#86868b",
   muted: "#aeaeb2",
@@ -1042,7 +1043,7 @@ function measureReportHeight(opts) {
   let h = 40;
   h += 36 + 22; // brand
   h += 1 + 28; // rule + gap above date
-  h += 24 + 10 + 15 + 18; // date + meta
+  h += 24 + 18; // date
   h += measureDeviceShareGroupsHeight(deviceShareGroups);
   h += 88 + S; // hero
 
@@ -1116,21 +1117,27 @@ export async function renderReportBlob(opts) {
   ctx.textBaseline = "alphabetic";
 
   drawBackground(ctx, W, height);
-  drawWatermark(ctx, logo, W, height);
 
   const cardX = PAD;
   const cardY = PAD;
   const cardW = W - PAD * 2;
   const cardH = height - PAD * 2;
+  const cardRadius = PAD > 0 ? 24 : 0;
 
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.08)";
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 6;
-  fillRoundRect(ctx, cardX, cardY, cardW, cardH, 24, COLORS.surface);
-  ctx.restore();
+  if (PAD > 0) {
+    // Corner mark lives in the outer margin, under the floating card.
+    drawWatermark(ctx, logo, W, height);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.08)";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 6;
+    fillRoundRect(ctx, cardX, cardY, cardW, cardH, cardRadius, COLORS.surface);
+    ctx.restore();
+  } else {
+    fillRoundRect(ctx, cardX, cardY, cardW, cardH, cardRadius, COLORS.surface);
+  }
   // Atmosphere under content (gradient + slanted wordmark).
-  drawCardDecor(ctx, cardX, cardY, cardW, cardH, 24);
+  drawCardDecor(ctx, cardX, cardY, cardW, cardH, cardRadius);
 
   let y = cardY + 40;
   const left = cardX + CARD_INSET;
@@ -1146,10 +1153,23 @@ export async function renderReportBlob(opts) {
   ctx.textBaseline = "middle";
   ctx.fillText("Tappy", left + (logo ? logoSize + 10 : 0), y + logoSize / 2);
 
-  ctx.fillStyle = COLORS.accent;
-  ctx.font = `600 16px ${FONT}`;
+  const headerName = String(opts.username || "").trim();
+  const deviceLabel = String(opts.deviceLabel || "").trim() || "全部设备";
+  const subtitle = `${reportTitle(view)} · ${deviceLabel}`;
   ctx.textAlign = "right";
-  ctx.fillText(reportTitle(view), right, y + logoSize / 2);
+  ctx.textBaseline = "middle";
+  if (headerName) {
+    ctx.fillStyle = COLORS.accent;
+    ctx.font = `600 16px ${FONT}`;
+    ctx.fillText(headerName, right, y + logoSize / 2 - 9);
+    ctx.fillStyle = COLORS.secondary;
+    ctx.font = `500 13px ${FONT}`;
+    ctx.fillText(subtitle, right, y + logoSize / 2 + 10);
+  } else {
+    ctx.fillStyle = COLORS.accent;
+    ctx.font = `600 16px ${FONT}`;
+    ctx.fillText(subtitle, right, y + logoSize / 2);
+  }
   y += logoSize + 22;
 
   ctx.strokeStyle = COLORS.divider;
@@ -1166,15 +1186,7 @@ export async function renderReportBlob(opts) {
   ctx.fillStyle = COLORS.text;
   ctx.font = `600 24px ${FONT}`;
   ctx.fillText(opts.dayDisplay || opts.day, left, y);
-  y += 24 + 10;
-
-  const metaParts = [];
-  if (opts.username) metaParts.push(opts.username);
-  if (opts.deviceLabel) metaParts.push(opts.deviceLabel);
-  ctx.fillStyle = COLORS.secondary;
-  ctx.font = `500 15px ${FONT}`;
-  ctx.fillText(metaParts.join(" · ") || "全部设备", left, y);
-  y += 15 + 18;
+  y += 24 + 18;
 
   // —— Device share: dashboard rows; 按键 | 鼠标 side-by-side when both ——
   ctx.textBaseline = "alphabetic";

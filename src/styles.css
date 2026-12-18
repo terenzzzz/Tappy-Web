@@ -726,8 +726,62 @@ button {
 }
 
 .hero {
-  margin-bottom: 52px;
-  padding: 8px 0 12px;
+  margin-bottom: 0;
+  padding: 8px 0 0;
+}
+
+.dashboard-body {
+  position: relative;
+  min-height: 120px;
+}
+
+.dashboard-body-inner {
+  transition: opacity 180ms ease;
+}
+
+.dashboard-body.is-refreshing .dashboard-body-inner {
+  opacity: 0.38;
+  pointer-events: none;
+  user-select: none;
+}
+
+.dashboard-refresh {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dashboard-spinner {
+  position: sticky;
+  top: calc(42vh - 20px);
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 3px solid color-mix(in srgb, var(--text-secondary) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: dashboard-spin 0.75s linear infinite;
+}
+
+@keyframes dashboard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-spinner {
+    animation: none;
+    border-top-color: color-mix(in srgb, var(--text-secondary) 22%, transparent);
+    opacity: 0.7;
+  }
+
+  .dashboard-body-inner {
+    transition: none;
+  }
 }
 
 .date-controls {
@@ -1365,6 +1419,8 @@ button.device-seg-item:hover {
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
+  margin-bottom: 52px;
+  padding-bottom: 12px;
 }
 
 .hero-label {
@@ -2982,11 +3038,19 @@ code.settings-meta-value {
   }
 
   .hero {
+    margin-bottom: 14px;
+  }
+
+  .dashboard-body {
+    margin-bottom: 36px;
+  }
+
+  .hero-stat {
     margin-bottom: 36px;
   }
 
   .date-controls {
-    margin-bottom: 14px;
+    margin-bottom: 0;
   }
 
   /* 小屏：日期 +「回到今天」独占第一行，键盘/鼠标与设备选择放到第二行 */
@@ -5569,10 +5633,26 @@ a.landing-platform-dl:active {
   color: var(--text);
 }
 
-.landing-export-badge {
-  font-size: 12px;
+.landing-export-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.landing-export-user {
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.landing-export-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -5587,7 +5667,8 @@ a.landing-platform-dl:active {
 
 .landing-export-card-stats {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 10px;
   margin-top: auto;
 }
 
@@ -5595,6 +5676,9 @@ a.landing-platform-dl:active {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 12px 12px 10px;
+  border-radius: 14px;
+  background: #f8fafc;
 }
 
 .landing-export-stat span {
@@ -5603,7 +5687,7 @@ a.landing-platform-dl:active {
 }
 
 .landing-export-stat strong {
-  font-size: clamp(28px, 4vw, 34px);
+  font-size: clamp(24px, 3.6vw, 30px);
   font-weight: 700;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -5662,7 +5746,7 @@ a.landing-platform-dl:active {
   height: auto;
   border-radius: 14px;
   border: 1px solid var(--divider);
-  background: #f5f5f7;
+  background: #f8fafc;
 }
 
 /* ---- Landing: leaderboard preview ---- */
