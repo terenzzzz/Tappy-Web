@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { formatNumber, offsetDay, probeSystemStatus, todayISO } from "../api.js";
+import { renderReportBlob } from "../exportReport.js";
 import { loadReleases, releases } from "../releases.js";
 import { isLoggedIn } from "../settings.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
@@ -372,6 +373,12 @@ const features = [
     body: "切换日期回看任意一天，或只看某一台设备，热力图、高频键与趋势随之同步。"
   },
   {
+    id: "export",
+    group: "general",
+    title: "导出报告",
+    body: "选择日期范围、键盘/鼠标内容与设备，一键生成带 Tappy 水印的报告图片，方便分享。"
+  },
+  {
     id: "leaderboard",
     group: "general",
     title: "排行榜",
@@ -382,7 +389,7 @@ const features = [
 const featureTabs = [
   { id: "keyboard", label: "键盘" },
   { id: "mouse", label: "鼠标" },
-  { id: "general", label: "多设备与排行" }
+  { id: "general", label: "数据与排行" }
 ];
 
 function tabForHash(hash) {
@@ -396,7 +403,181 @@ const activeTab = ref(
 const visibleFeatures = computed(() =>
   features.filter((item) => item.group === activeTab.value)
 );
-const INTERACTIVE_FEATURES = ["devices", "filter", "heatmap", "mouse-heatmap", "leaderboard"];
+const INTERACTIVE_FEATURES = ["devices", "filter", "export", "heatmap", "mouse-heatmap", "leaderboard"];
+
+const demoExportRanges = [
+  { id: "today", label: "今天" },
+  { id: "7", label: "近 7 天" },
+  { id: "30", label: "近 30 天" }
+];
+const demoExportContents = [
+  { id: "both", label: "键盘 + 鼠标" },
+  { id: "keyboard", label: "键盘" },
+  { id: "mouse", label: "鼠标" }
+];
+const demoExportRange = ref("7");
+const demoExportContent = ref("both");
+const demoExportPreview = computed(() => {
+  const range = demoExportRange.value;
+  const content = demoExportContent.value;
+  const keyToday = demoDevices[0].total;
+  const mouseToday = demoMouse.clicks.total;
+  const keyWeek = demoTrendSum;
+  const mouseWeek = demoMouseClicks.reduce((sum, n) => sum + n, 0);
+  // Rough 30-day stand-in from the 7-day demo series (landing preview only).
+  const keyMonth = Math.round(keyWeek * (30 / 7));
+  const mouseMonth = Math.round(mouseWeek * (30 / 7));
+  const keys = range === "today" ? keyToday : range === "7" ? keyWeek : keyMonth;
+  const clicks = range === "today" ? mouseToday : range === "7" ? mouseWeek : mouseMonth;
+  const dayLabel =
+    range === "today" ? "今天" : range === "7" ? "近 7 天" : "近 30 天";
+  const title =
+    content === "mouse" ? "鼠标报告" : content === "keyboard" ? "键盘报告" : "综合报告";
+  const hint =
+    range === "today"
+      ? "将导出今天的报告图片"
+      : `将导出${dayLabel}的汇总报告`;
+  return {
+    title,
+    dayLabel,
+    hint,
+    showKeys: content !== "mouse",
+    showMouse: content !== "keyboard",
+    keys,
+    clicks
+  };
+});
+
+const demoExportDialogOpen = ref(false);
+const demoExportImageUrl = ref("");
+const demoExportBusy = ref(false);
+const demoExportError = ref("");
+
+function scaleMouseDemo(mouse, scale) {
+  const scaleBag = (obj) =>
+    Object.fromEntries(
+      Object.entries(obj).map(([key, value]) => [key, Math.round(Number(value) * scale)])
+    );
+  return {
+    clicks: scaleBag(mouse.clicks),
+    scroll: scaleBag(mouse.scroll),
+    distancePx: Math.round(mouse.distancePx * scale)
+  };
+}
+
+function buildDemoExportPayload() {
+  const to = demoTrendTo;
+  const from = offsetDay(to, -6);
+  const [, fm, fd] = from.split("-").map(Number);
+  const [, tm, td] = to.split("-").map(Number);
+  const keyWeek = demoTrendSum;
+  const mouseWeek = demoMouseClicks.reduce((sum, n) => sum + n, 0);
+  const keyScale = keyWeek / Math.max(demoDevices[0].total, 1);
+  const mouseScale = mouseWeek / Math.max(demoMouse.clicks.total, 1);
+  const macKeyShare = demoDevices[1].share;
+  const winKeyShare = demoDevices[2].share;
+  const macMouseShare = demoMouseByDevice.mac.clicks.total / demoMouse.clicks.total;
+  const winMouseShare = demoMouseByDevice.win.clicks.total / demoMouse.clicks.total;
+  const macKeys = Math.round(keyWeek * macKeyShare);
+  const winKeys = Math.max(0, keyWeek - macKeys);
+  const macClicks = Math.round(mouseWeek * macMouseShare);
+  const winClicks = Math.max(0, mouseWeek - macClicks);
+
+  return {
+    view: "both",
+    from,
+    to,
+    day: `${from}_${to}`,
+    dayDisplay: `${fm}月${fd}日 — ${tm}月${td}日 · 7 天`,
+    username: "",
+    deviceLabel: "全部设备",
+    keyboardTotal: keyWeek,
+    mouseTotal: mouseWeek,
+    total: keyWeek + mouseWeek,
+    topKeys: demoTopKeys.map((item) => ({
+      ...item,
+      count: Math.round(item.count * keyScale)
+    })),
+    combos: demoCombos.map((item) => ({
+      ...item,
+      count: Math.round(item.count * keyScale)
+    })),
+    keyCounts: demoCounts.map((item) => ({
+      ...item,
+      count: Math.round(item.count * keyScale)
+    })),
+    platform: demoKeyboardPlatform.value || "macos",
+    mouse: scaleMouseDemo(demoMouse, mouseScale),
+    deviceShareGroups: [
+      {
+        title: "按键",
+        items: [
+          {
+            name: "MacBook Pro",
+            platform: "macOS",
+            platformRaw: "macos",
+            total: macKeys,
+            share: macKeyShare,
+            percent: Math.round(macKeyShare * 100)
+          },
+          {
+            name: "Windows PC",
+            platform: "Windows",
+            platformRaw: "windows",
+            total: winKeys,
+            share: winKeyShare,
+            percent: Math.round(winKeyShare * 100)
+          }
+        ]
+      },
+      {
+        title: "鼠标",
+        items: [
+          {
+            name: "MacBook Pro",
+            platform: "macOS",
+            platformRaw: "macos",
+            total: macClicks,
+            share: macMouseShare,
+            percent: Math.round(macMouseShare * 100)
+          },
+          {
+            name: "Windows PC",
+            platform: "Windows",
+            platformRaw: "windows",
+            total: winClicks,
+            share: winMouseShare,
+            percent: Math.round(winMouseShare * 100)
+          }
+        ]
+      }
+    ],
+    trendSeries: demoTrendPoints.map((point, index) => ({
+      day: point.day,
+      keyboard: point.total,
+      mouse: demoMouseClicks[index] || 0
+    }))
+  };
+}
+
+async function openDemoExportDialog() {
+  demoExportDialogOpen.value = true;
+  demoExportError.value = "";
+  if (demoExportImageUrl.value) return;
+  demoExportBusy.value = true;
+  try {
+    const blob = await renderReportBlob(buildDemoExportPayload());
+    demoExportImageUrl.value = URL.createObjectURL(blob);
+  } catch {
+    demoExportError.value = "示例生成失败，请稍后重试";
+  } finally {
+    demoExportBusy.value = false;
+  }
+}
+
+function closeDemoExportDialog() {
+  demoExportDialogOpen.value = false;
+}
 
 const steps = [
   {
@@ -577,7 +758,12 @@ function closeMenu() {
 }
 
 function onMenuKeydown(event) {
-  if (event.key === "Escape") menuOpen.value = false;
+  if (event.key !== "Escape") return;
+  if (demoExportDialogOpen.value) {
+    closeDemoExportDialog();
+    return;
+  }
+  menuOpen.value = false;
 }
 
 function onMenuResize() {
@@ -627,6 +813,10 @@ onUnmounted(() => {
   if (revealRaf) window.cancelAnimationFrame(revealRaf);
   revealRaf = 0;
   revealNodes = [];
+  if (demoExportImageUrl.value) {
+    URL.revokeObjectURL(demoExportImageUrl.value);
+    demoExportImageUrl.value = "";
+  }
   document.title = "Tappy";
 });
 </script>
@@ -1139,6 +1329,70 @@ onUnmounted(() => {
                 </div>
               </div>
             </div>
+            <div v-else-if="item.id === 'export'" class="landing-export-preview">
+              <div class="landing-export-panel">
+                <div class="landing-export-head">
+                  <strong>导出报告</strong>
+                  <span>选择范围后生成带 Tappy 水印的图片</span>
+                </div>
+                <div class="landing-export-field">
+                  <span class="export-field-label">日期范围</span>
+                  <div class="segmented export-segmented" role="group" aria-label="预览导出日期范围">
+                    <button
+                      v-for="preset in demoExportRanges"
+                      :key="preset.id"
+                      type="button"
+                      :aria-pressed="demoExportRange === preset.id"
+                      @click="demoExportRange = preset.id"
+                    >
+                      {{ preset.label }}
+                    </button>
+                  </div>
+                </div>
+                <div class="landing-export-field">
+                  <span class="export-field-label">内容</span>
+                  <div class="segmented export-segmented" role="group" aria-label="预览报告内容">
+                    <button
+                      v-for="opt in demoExportContents"
+                      :key="opt.id"
+                      type="button"
+                      :aria-pressed="demoExportContent === opt.id"
+                      @click="demoExportContent = opt.id"
+                    >
+                      {{ opt.label }}
+                    </button>
+                  </div>
+                </div>
+                <p class="export-hint" data-tone="ok">{{ demoExportPreview.hint }}</p>
+                <p class="landing-export-tip">点击右侧卡片查看近 7 天综合报告示例</p>
+              </div>
+              <button
+                type="button"
+                class="landing-export-card"
+                aria-label="查看综合报告示例"
+                @click="openDemoExportDialog"
+              >
+                <div class="landing-export-card-top">
+                  <span class="landing-export-brand">Tappy</span>
+                  <span class="landing-export-badge">{{ demoExportPreview.title }}</span>
+                </div>
+                <div class="landing-export-card-meta">
+                  <span>{{ demoExportPreview.dayLabel }}</span>
+                  <span>全部设备</span>
+                </div>
+                <div class="landing-export-card-stats">
+                  <div v-if="demoExportPreview.showKeys" class="landing-export-stat">
+                    <span>按键次数</span>
+                    <strong><AnimatedNumber :value="demoExportPreview.keys" /></strong>
+                  </div>
+                  <div v-if="demoExportPreview.showMouse" class="landing-export-stat">
+                    <span>鼠标点击</span>
+                    <strong><AnimatedNumber :value="demoExportPreview.clicks" /></strong>
+                  </div>
+                </div>
+                <div class="landing-export-watermark" aria-hidden="true">Tappy</div>
+              </button>
+            </div>
             <div v-else-if="item.id === 'heatmap'" class="landing-preview-board">
               <div class="landing-preview-toolbar">
                 <div class="segmented" role="group" aria-label="键盘布局">
@@ -1247,5 +1501,51 @@ onUnmounted(() => {
     </section>
 
     <SiteFooter />
+
+    <div
+      v-if="demoExportDialogOpen"
+      class="settings-backdrop landing-export-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="landing-export-dialog-title"
+      @click.self="closeDemoExportDialog"
+    >
+      <div class="settings-panel landing-export-dialog">
+        <div class="settings-header">
+          <div>
+            <h2 id="landing-export-dialog-title">综合报告示例</h2>
+            <p class="settings-subtitle">近 7 天 · 全部设备 · 键盘 + 鼠标</p>
+          </div>
+          <button
+            type="button"
+            class="settings-close"
+            aria-label="关闭"
+            @click="closeDemoExportDialog"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M6 6l12 12M18 6L6 18"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="landing-export-dialog-body">
+          <p v-if="demoExportBusy" class="landing-export-dialog-status">正在生成示例…</p>
+          <p v-else-if="demoExportError" class="landing-export-dialog-status is-error">
+            {{ demoExportError }}
+          </p>
+          <img
+            v-else-if="demoExportImageUrl"
+            class="landing-export-dialog-image"
+            :src="demoExportImageUrl"
+            alt="近 7 天全部设备键盘与鼠标综合报告示例"
+          />
+        </div>
+      </div>
+    </div>
   </div>
 </template>

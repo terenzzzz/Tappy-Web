@@ -72,14 +72,28 @@ await shot(previews().nth(0), "ui-mouse-heatmap.png");
 await shot(previews().nth(1), "ui-mouse-stats.png");
 await shot(previews().nth(2), "ui-mouse-trend.png");
 
-await tab("多设备与排行");
+await tab("数据与排行");
 await shot(previews().nth(0), "ui-devices.png");
 await shot(previews().nth(1), "ui-filter.png");
+await shot(previews().nth(2), "ui-export.png");
+
+// 综合报告示例弹窗 → 导出报告宣传主图
+await page.getByRole("button", { name: "查看综合报告示例" }).click();
+await page.waitForSelector(".landing-export-dialog-image");
+await page.waitForFunction(() => {
+  const img = document.querySelector(".landing-export-dialog-image");
+  return Boolean(img && img.complete && img.naturalWidth > 0);
+});
+await page.waitForTimeout(300);
+await shot(page.locator(".landing-export-dialog-image"), "ui-export-report.png");
+await page.getByRole("button", { name: "关闭" }).click();
+await page.waitForTimeout(300);
+
 // 排行榜卡片底部的“查看排行榜 →”链接是站内跳转，宣传图里不需要
 await page.addStyleTag({ content: ".landing-lb-link{display:none!important}" });
-await shot(previews().nth(2), "ui-leaderboard.png");
+await shot(previews().nth(3), "ui-leaderboard.png");
 // 鼠标榜 · 7 天
-const lb = previews().nth(2);
+const lb = previews().nth(3);
 await lb.getByRole("button", { name: "鼠标", exact: true }).click();
 await lb.getByRole("button", { name: "7 天", exact: true }).click();
 await page.waitForTimeout(500);

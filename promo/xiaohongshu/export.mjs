@@ -1,4 +1,4 @@
-// 把 slides.html（7 页，1080x1440）和 landscape.html（1920x1080）导出为 PNG / JPG 到 exports/
+// 把 slides.html（8 页，1080x1440）和 landscape.html（1920x1080）导出为 PNG / JPG 到 exports/
 // 用法：node promo/xiaohongshu/export.mjs
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -12,7 +12,16 @@ const { chromium } = require(
 const here = path.dirname(fileURLToPath(import.meta.url));
 const url = (file, q = "") => pathToFileURL(path.join(here, file)).href + q;
 
-const names = ["01-cover", "02-pain", "03-keyboard", "04-mouse", "05-devices", "06-leaderboard", "07-cta"];
+const names = [
+  "01-cover",
+  "02-pain",
+  "03-keyboard",
+  "04-mouse",
+  "05-devices",
+  "06-export",
+  "07-leaderboard",
+  "08-cta"
+];
 
 const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}

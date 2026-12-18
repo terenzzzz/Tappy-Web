@@ -7,7 +7,9 @@ const props = defineProps({
   /** [{ value, title, platform, platformRaw }] — the "all devices" row is added here. */
   options: { type: Array, default: () => [] },
   label: { type: String, default: "按设备筛选" },
-  allLabel: { type: String, default: "全部设备" }
+  allLabel: { type: String, default: "全部设备" },
+  /** Always use the custom dropdown (skip inline segmented switch). */
+  forceDropdown: { type: Boolean, default: false }
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -26,11 +28,18 @@ let mutationObserver = null;
 const observed = new WeakSet();
 
 const useInline = computed(
-  () => props.options.length <= MAX_INLINE_DEVICES && fits.value
+  () =>
+    !props.forceDropdown &&
+    props.options.length <= MAX_INLINE_DEVICES &&
+    fits.value
 );
 
 /** Inline mode only when the switch fits on the SAME row as its siblings (no wrapping). */
 function measure() {
+  if (props.forceDropdown) {
+    fits.value = false;
+    return;
+  }
   const measurer = measureRef.value;
   const root = rootRef.value;
   const parent = root?.parentElement;
@@ -151,10 +160,10 @@ onMounted(() => {
     if (rootRef.value?.parentElement) resizeObserver.observe(rootRef.value.parentElement);
     if (measureRef.value) resizeObserver.observe(measureRef.value);
   }
-  // e.g. the "回到今天" button appearing/disappearing changes the row's free space.
+  // e.g. the "回到今天" button appearing/disappearing (inside .date-nav-group) changes free space.
   if (typeof MutationObserver !== "undefined" && rootRef.value?.parentElement) {
     mutationObserver = new MutationObserver(measure);
-    mutationObserver.observe(rootRef.value.parentElement, { childList: true });
+    mutationObserver.observe(rootRef.value.parentElement, { childList: true, subtree: true });
   }
 });
 onBeforeUnmount(() => {

@@ -28,6 +28,8 @@ import ComboList from "./components/ComboList.vue";
 import AnimatedNumber from "./components/AnimatedNumber.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
 import { deviceTitle, platformLabel } from "./devices.js";
+import { exportConfiguredReport } from "./exportReport.js";
+import ExportReportDialog from "./components/ExportReportDialog.vue";
 import KeyboardHeatmap from "./components/KeyboardHeatmap.vue";
 import MouseHeatmap from "./components/MouseHeatmap.vue";
 import MouseStats from "./components/MouseStats.vue";
@@ -39,6 +41,7 @@ import ThemeToggle from "./components/ThemeToggle.vue";
 import ToastHost from "./components/ToastHost.vue";
 import TopList from "./components/TopList.vue";
 import TrendChart from "./components/TrendChart.vue";
+import { showToast } from "./toast.js";
 
 const day = ref(todayISO());
 const summary = ref(null);
@@ -64,6 +67,10 @@ const selectedDevice = ref(loadSelectedDeviceId());
 /** Which input device the dashboard shows: "keyboard" | "mouse". */
 const view = ref(loadDashboardView());
 const isMouseView = computed(() => view.value === "mouse");
+const exportOpen = ref(false);
+const exporting = ref(false);
+const exportProgress = ref(0);
+const exportProgressLabel = ref("");
 
 function setView(next) {
   if (view.value === next) return;
@@ -259,6 +266,46 @@ function openDatePicker() {
     el.showPicker();
   } else {
     el.click();
+  }
+}
+
+function openExportDialog() {
+  if (loading.value || error.value || exporting.value) return;
+  exportOpen.value = true;
+}
+
+async function confirmExport(config) {
+  if (exporting.value) return;
+  exporting.value = true;
+  exportProgress.value = 0;
+  exportProgressLabel.value = "准备中…";
+  try {
+    await exportConfiguredReport(
+      {
+        from: config.from,
+        to: config.to,
+        view: config.view,
+        deviceId: config.deviceId || "",
+        username: username.value || "",
+        devices: devices.value
+      },
+      ({ progress, label }) => {
+        exportProgress.value = Math.max(
+          exportProgress.value,
+          Math.min(100, Number(progress) || 0)
+        );
+        if (label) exportProgressLabel.value = label;
+      }
+    );
+    exportOpen.value = false;
+    showToast("报告已导出");
+  } catch (err) {
+    console.error(err);
+    showToast("导出失败，请重试");
+  } finally {
+    exporting.value = false;
+    exportProgress.value = 0;
+    exportProgressLabel.value = "";
   }
 }
 
@@ -502,42 +549,52 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
     <template v-if="!loading && !error">
       <section class="hero">
         <div class="date-controls">
-          <div class="date-nav" role="group" aria-label="查询日期">
+          <div class="date-nav-group">
+            <div class="date-nav" role="group" aria-label="查询日期">
+              <button
+                type="button"
+                class="date-nav-btn"
+                aria-label="前一天"
+                @click="shiftDay(-1)"
+              >
+                <span class="date-nav-chevron" aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                class="date-pill"
+                :aria-label="`选择日期，当前 ${day}`"
+                @click="openDatePicker"
+              >
+                <span class="date-pill-text">{{ dayDisplay }}</span>
+                <input
+                  ref="dateInputRef"
+                  class="date-input-hidden"
+                  type="date"
+                  :value="day"
+                  :max="today"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  @change="onDayInput"
+                  @click.stop
+                />
+              </button>
+              <button
+                type="button"
+                class="date-nav-btn"
+                aria-label="后一天"
+                :disabled="!canGoNext"
+                @click="shiftDay(1)"
+              >
+                <span class="date-nav-chevron" aria-hidden="true">›</span>
+              </button>
+            </div>
             <button
+              v-if="!isToday"
               type="button"
-              class="date-nav-btn"
-              aria-label="前一天"
-              @click="shiftDay(-1)"
+              class="date-today-btn"
+              @click="goToday"
             >
-              <span class="date-nav-chevron" aria-hidden="true">‹</span>
-            </button>
-            <button
-              type="button"
-              class="date-pill"
-              :aria-label="`选择日期，当前 ${day}`"
-              @click="openDatePicker"
-            >
-              <span class="date-pill-text">{{ dayDisplay }}</span>
-              <input
-                ref="dateInputRef"
-                class="date-input-hidden"
-                type="date"
-                :value="day"
-                :max="today"
-                tabindex="-1"
-                aria-hidden="true"
-                @change="onDayInput"
-                @click.stop
-              />
-            </button>
-            <button
-              type="button"
-              class="date-nav-btn"
-              aria-label="后一天"
-              :disabled="!canGoNext"
-              @click="shiftDay(1)"
-            >
-              <span class="date-nav-chevron" aria-hidden="true">›</span>
+              回到今天
             </button>
           </div>
           <div class="segmented view-switch" role="group" aria-label="输入设备">
@@ -555,12 +612,29 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
             @update:model-value="selectDeviceFromShare"
           />
           <button
-            v-if="!isToday"
             type="button"
-            class="date-today-btn"
-            @click="goToday"
+            class="export-report-btn"
+            :disabled="exporting"
+            title="导出带 Tappy 水印的报告图片"
+            @click="openExportDialog"
           >
-            回到今天
+            <svg
+              class="export-report-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 19h14" />
+            </svg>
+            导出报告
           </button>
         </div>
         <div class="hero-stat">
@@ -702,6 +776,19 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
         </section>
       </template>
     </template>
+
+    <ExportReportDialog
+      :open="exportOpen"
+      :progress="exportProgress"
+      :progress-label="exportProgressLabel"
+      :day="day"
+      :view="view"
+      :device-id="selectedDevice"
+      :devices="deviceOptions"
+      :busy="exporting"
+      @close="exportOpen = false"
+      @confirm="confirmExport"
+    />
 
     <SettingsPanel
       :open="settingsOpen"
