@@ -168,8 +168,43 @@
       font-weight: 700;
       color: var(--blue-deep);
     }
-    .paper .foot { margin-top: 22px; color: var(--muted); font-size: 20px; }
+    .paper .foot { margin-top: 22px; color: var(--muted); font-size: 20px; flex-shrink: 0; }
     .paper .foot strong { color: var(--blue-deep); }
+
+    /* 04：紧凑顶栏；热力图按自然比例放大显示（不裁切），下方统计卡保持原尺寸 */
+    .slide[data-p="4"] .kicker { margin-top: 18px; }
+    .slide[data-p="4"] .title { font-size: 52px; }
+    .slide[data-p="4"] .desc { margin-top: 8px; font-size: 21px; }
+    .slide[data-p="4"] .pills { margin-top: 10px; gap: 8px; }
+    .slide[data-p="4"] .pills span { height: 36px; font-size: 16px; padding: 0 14px; }
+    .slide[data-p="4"] .shots {
+      margin-top: 10px;
+      gap: 10px;
+      justify-content: flex-start;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .slide[data-p="4"] .shots .card {
+      flex: none;
+      width: 100%;
+      border: 0;
+      box-shadow: 0 14px 34px rgba(10, 40, 90, 0.10);
+      overflow: hidden;
+    }
+    /* 热力图素材居中留白偏多：放大并左移，左右边距与下方统计卡对齐 */
+    .slide[data-p="4"] .shots .card:first-child img {
+      width: 140%;
+      max-width: none;
+      height: auto;
+      display: block;
+      margin-left: -23.5%;
+    }
+    .slide[data-p="4"] .shots .card:last-child img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .slide[data-p="4"] .foot { margin-top: auto; }
 
     .card {
       flex: none;
@@ -362,12 +397,12 @@
     </div>
     <div class="kicker">功能 02</div>
     <h2 class="title">不只键盘<br>鼠标也画出来</h2>
-    <p class="desc">左键、右键、滚轮、侧键各用了多少，鼠标今天走了多远，一看便知。</p>
+    <p class="desc">左键、右键、滚轮、侧键与双击各用了多少，鼠标今天走了多远，一看便知。</p>
     <div class="pills">
       <span>鼠标热力图</span>
       <span>移动距离</span>
+      <span>双击统计</span>
       <span>滚轮统计</span>
-      <span>点击趋势</span>
     </div>
     <div class="shots">
       <div class="card"><img src="./assets/ui-mouse-heatmap.png" alt="鼠标热力图" /></div>

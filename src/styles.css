@@ -5335,11 +5335,11 @@ a.landing-platform-dl:active {
 }
 
 .mouse-tile:nth-child(odd) {
-  padding-left: 4px;
+  padding-left: 12px;
 }
 
 .mouse-tile:nth-child(even) {
-  padding-right: 4px;
+  padding-right: 12px;
   border-left: 1px solid var(--divider);
 }
 
@@ -5581,11 +5581,64 @@ a.landing-platform-dl:active {
   font-weight: 500;
 }
 
-/* Landing preview: keep the mouse figure compact so the block stays short. */
+/* Landing preview: mouse figure + list side-by-side, keep natural aspect. */
 .landing-feature-preview .mouse-heat-layout {
-  gap: 20px 32px;
+  gap: 32px 56px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
 }
 
 .landing-feature-preview .mouse-heat-svg {
-  width: 170px;
+  width: 230px;
+  height: auto;
+  flex: none;
+}
+
+.landing-feature-preview .mouse-heat-list {
+  min-width: 260px;
+  max-width: 320px;
+  flex: 0 1 auto;
+}
+
+.landing-feature-preview .mouse-heat-list li {
+  padding: 7px 10px;
+}
+
+.landing-feature-preview .mouse-heat-list li.is-group {
+  margin-top: 6px;
+  padding-top: 12px;
+}
+
+.landing-feature-preview .mouse-stats {
+  padding: 20px 26px 18px;
+}
+
+.landing-feature-preview .mouse-tiles {
+  gap: 16px 0;
+}
+
+.landing-feature-preview .mouse-tile {
+  padding: 6px 22px;
+  gap: 6px;
+}
+
+.landing-feature-preview .mouse-tile:nth-child(odd) {
+  padding-left: 10px;
+}
+
+.landing-feature-preview .mouse-tile:nth-child(even) {
+  padding-right: 10px;
+}
+
+.landing-feature-preview .mouse-tile:nth-child(n + 3) {
+  padding-top: 16px;
+}
+
+.landing-feature-preview .mouse-tile-value {
+  font-size: 32px;
+}
+
+.landing-feature-preview .mouse-tile-sub {
+  font-size: 12px;
 }
