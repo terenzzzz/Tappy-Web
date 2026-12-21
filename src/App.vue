@@ -5,7 +5,6 @@ import {
   fetchCounts,
   fetchDevices,
   fetchHistory,
-  fetchKeyHistory,
   fetchMouse,
   fetchMouseHistory,
   fetchStatus,
@@ -26,6 +25,7 @@ import {
 } from "./settings.js";
 import ComboList from "./components/ComboList.vue";
 import AnimatedNumber from "./components/AnimatedNumber.vue";
+import DashboardSkeleton from "./components/DashboardSkeleton.vue";
 import DeviceSelect from "./components/DeviceSelect.vue";
 import { deviceTitle, platformLabel } from "./devices.js";
 import { exportConfiguredReport } from "./exportReport.js";
@@ -51,8 +51,6 @@ const range = ref(7);
 const history = ref([]);
 const mouse = ref(null);
 const mouseHistory = ref([]);
-const selectedCode = ref(null);
-const keyHistory = ref([]);
 const error = ref(null);
 const loading = ref(true);
 /** In-place refresh (date / device / range) — keeps shell visible. */
@@ -74,6 +72,7 @@ const exportOpen = ref(false);
 const exporting = ref(false);
 const exportProgress = ref(0);
 const exportProgressLabel = ref("");
+const DASH_CACHE_KEY = "tappy.dashboard.cache.v1";
 
 function setView(next) {
   if (view.value === next) return;
@@ -312,6 +311,61 @@ async function confirmExport(config) {
   }
 }
 
+function readDashboardCache() {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(DASH_CACHE_KEY) || "null");
+    if (!parsed || typeof parsed !== "object") return null;
+    if ((parsed.username || "") !== (loadSettings().username || "")) return null;
+    if (parsed.day !== day.value || parsed.range !== range.value) return null;
+    if ((parsed.deviceId || "") !== (selectedDevice.value || "")) return null;
+    if (!parsed.summary) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeDashboardCache() {
+  try {
+    sessionStorage.setItem(
+      DASH_CACHE_KEY,
+      JSON.stringify({
+        username: loadSettings().username || "",
+        day: day.value,
+        range: range.value,
+        deviceId: selectedDevice.value || "",
+        status: status.value,
+        summary: summary.value,
+        counts: counts.value,
+        combos: combos.value,
+        history: history.value,
+        mouse: mouse.value,
+        mouseHistory: mouseHistory.value,
+        devices: devices.value,
+        deviceTotals: deviceTotals.value
+      })
+    );
+  } catch {
+    // Ignore quota / private-mode failures; live data still renders.
+  }
+}
+
+function restoreDashboardCache() {
+  const cached = readDashboardCache();
+  if (!cached) return false;
+  status.value = cached.status || null;
+  summary.value = cached.summary;
+  counts.value = Array.isArray(cached.counts) ? cached.counts : [];
+  combos.value = Array.isArray(cached.combos) ? cached.combos : [];
+  history.value = Array.isArray(cached.history) ? cached.history : [];
+  mouse.value = cached.mouse || null;
+  mouseHistory.value = Array.isArray(cached.mouseHistory) ? cached.mouseHistory : [];
+  devices.value = Array.isArray(cached.devices) ? cached.devices : [];
+  deviceTotals.value = Array.isArray(cached.deviceTotals) ? cached.deviceTotals : [];
+  loading.value = false;
+  return true;
+}
+
 async function loadDevices() {
   if (!isLoggedIn()) {
     devices.value = [];
@@ -329,7 +383,7 @@ async function loadDevices() {
       saveSelectedDeviceId("");
     }
   } catch {
-    devices.value = [];
+    // Keep any restored device list so the filter does not disappear on a blip.
   }
 }
 
@@ -342,7 +396,7 @@ async function load({ quiet = false } = {}) {
   const seq = ++loadSeq;
   if (!quiet) {
     if (loading.value) {
-      // Initial full-page load already showing "加载中…"
+      // Initial full-page load already showing the dashboard skeleton.
     } else {
       refreshing.value = true;
     }
@@ -372,6 +426,7 @@ async function load({ quiet = false } = {}) {
       ? mh.days.map((d) => ({ day: d.day, total: d.clicks }))
       : [];
     deviceTotals.value = Array.isArray(s.byDevice) ? s.byDevice : [];
+    writeDashboardCache();
   } catch (err) {
     if (seq !== loadSeq) return;
     error.value = "无法连接服务器，请稍后重试或重新登录。";
@@ -383,26 +438,12 @@ async function load({ quiet = false } = {}) {
   }
 }
 
-async function loadKeyHistory() {
-  if (selectedCode.value == null || needsAuth.value) {
-    keyHistory.value = [];
-    return;
-  }
-  const from = offsetDay(day.value, -(range.value - 1));
-  try {
-    const res = await fetchKeyHistory(
-      selectedCode.value,
-      from,
-      day.value,
-      selectedDevice.value || undefined
-    );
-    keyHistory.value = res.days.map((d) => ({ day: d.day, total: d.count }));
-  } catch {
-    keyHistory.value = [];
-  }
-}
-
 function handleLogout() {
+  try {
+    sessionStorage.removeItem(DASH_CACHE_KEY);
+  } catch {
+    // Ignore storage access issues during logout.
+  }
   logout();
   status.value = null;
   summary.value = null;
@@ -414,7 +455,6 @@ function handleLogout() {
   devices.value = [];
   deviceTotals.value = [];
   selectedDevice.value = "";
-  selectedCode.value = null;
   window.location.assign("/");
 }
 
@@ -439,7 +479,7 @@ function updateNavScrolled() {
 }
 
 onMounted(() => {
-  void loadDevices().then(() => load());
+  void Promise.all([loadDevices(), load({ quiet: restoredOnBoot })]);
   void refreshHealthTone();
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
@@ -473,9 +513,8 @@ watch(settingsTick, () => {
   void loadDevices();
 });
 
-watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAuth], () => {
-  void loadKeyHistory();
-});
+const restoredOnBoot = restoreDashboardCache();
+
 </script>
 
 <template>
@@ -486,8 +525,8 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
       <div class="topbar">
         <div class="topbar-brand">
           <a class="brand-row brand-link" href="/">
-            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
-            <h1 class="brand">Tappy</h1>
+            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="Tappy" />
+            <span class="brand">Tappy</span>
           </a>
         </div>
         <div class="topbar-actions">
@@ -543,6 +582,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
     </header>
 
     <div class="app-main">
+      <h1 class="visually-hidden">仪表盘</h1>
     <div v-if="error" class="state-block">
       <p class="state-msg error">{{ error }}</p>
       <button type="button" class="retry-btn" @click="load">重试连接</button>
@@ -556,14 +596,11 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
       </button>
     </div>
 
-    <p v-if="loading && !error" class="state-msg">加载中…</p>
-
     <div v-if="!loading && !error && status?.error" class="state-block">
       <p class="state-msg error">{{ status.error }}</p>
     </div>
 
-    <template v-if="!loading && !error">
-      <section class="hero">
+    <section v-if="!error" class="hero">
         <div class="date-controls">
           <div class="date-nav-group">
             <div class="date-nav" role="group" aria-label="查询日期">
@@ -630,7 +667,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
           <button
             type="button"
             class="export-report-btn"
-            :disabled="exporting || refreshing"
+            :disabled="exporting || refreshing || loading"
             title="导出带 Tappy 水印的报告图片"
             @click="openExportDialog"
           >
@@ -653,8 +690,11 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
             导出报告
           </button>
         </div>
-      </section>
+    </section>
 
+    <DashboardSkeleton v-if="loading && !error" />
+
+    <template v-if="!loading && !error">
       <div
         class="dashboard-body"
         :class="{ 'is-refreshing': refreshing }"
@@ -713,9 +753,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
               </div>
               <KeyboardHeatmap
                 :counts="counts"
-                :selected-code="selectedCode"
                 :platform="keyboardPlatform"
-                @select="(code) => (selectedCode = code)"
               />
             </section>
 
@@ -743,9 +781,7 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
               <div class="section-header">
                 <div class="section-heading">
                   <span class="section-eyebrow"><i>04</i>Trend</span>
-                  <h2 class="section-title">
-                    {{ selectedCode == null ? "每日趋势" : "单键趋势" }}
-                  </h2>
+                  <h2 class="section-title">每日趋势</h2>
                 </div>
                 <div class="segmented" role="group" aria-label="时间范围">
                   <button type="button" :aria-pressed="range === 7" @click="range = 7">
@@ -757,9 +793,10 @@ watch([selectedCode, day, range, selectedDevice, settingsTick, authTick, needsAu
                 </div>
               </div>
               <TrendChart
-                :points="selectedCode == null ? history : keyHistory"
+                :points="history"
                 :range-days="range"
                 :to="day"
+                aria-label="每日按键趋势"
               />
             </section>
           </template>

@@ -37,14 +37,12 @@ function handleLogout() {
 }
 
 onMounted(() => {
-  document.title = "排行榜 · Tappy";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
 });
 
 onUnmounted(() => {
   window.removeEventListener("scroll", updateNavScrolled);
-  document.title = "Tappy";
 });
 </script>
 
@@ -56,8 +54,8 @@ onUnmounted(() => {
       <div class="topbar">
         <div class="topbar-brand">
           <a class="brand-row brand-link" href="/">
-            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
-            <h1 class="brand">Tappy</h1>
+            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="Tappy" />
+            <span class="brand">Tappy</span>
           </a>
         </div>
         <div class="topbar-actions">

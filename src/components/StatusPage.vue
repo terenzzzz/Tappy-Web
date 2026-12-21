@@ -68,7 +68,6 @@ async function load({ quiet = false } = {}) {
 }
 
 onMounted(() => {
-  document.title = "系统状态 · Tappy";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
   void load();
@@ -80,7 +79,6 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener("scroll", updateNavScrolled);
   window.clearInterval(pollId);
-  document.title = "Tappy";
 });
 </script>
 
@@ -90,8 +88,8 @@ onUnmounted(() => {
       <div class="topbar">
         <div class="topbar-brand">
           <a class="brand-row brand-link" href="/">
-            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
-            <h1 class="brand">Tappy</h1>
+            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="Tappy" />
+            <span class="brand">Tappy</span>
           </a>
         </div>
         <div class="topbar-actions">
@@ -106,7 +104,7 @@ onUnmounted(() => {
 
     <div class="app-main">
       <section class="status-hero">
-        <p class="status-eyebrow">系统状态</p>
+        <h1 class="status-eyebrow">系统状态</h1>
         <div class="status-banner" :data-state="overall">
           <span class="status-dot" aria-hidden="true" />
           <h2 class="status-headline">{{ overallLabel }}</h2>

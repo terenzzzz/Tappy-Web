@@ -195,7 +195,7 @@ async function onFormSubmit(e) {
 
     <div class="auth-shell">
       <header class="auth-hero">
-        <img class="auth-logo" src="/logo.png" width="56" height="56" alt="" />
+        <img class="auth-logo" src="/logo.png" width="56" height="56" alt="Tappy" />
         <div class="auth-hero-copy">
           <p class="auth-kicker">Keyboard analytics</p>
           <h1 class="auth-brand">Tappy</h1>

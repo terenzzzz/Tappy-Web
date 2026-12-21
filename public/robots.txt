@@ -1,0 +1,25 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /connect
+Disallow: /leaderboard
+Disallow: /api/
+
+User-agent: Baiduspider
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /connect
+Disallow: /leaderboard
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /connect
+Disallow: /leaderboard
+Disallow: /api/
+
+Sitemap: https://tappy.terenzzzz.cn/sitemap.xml

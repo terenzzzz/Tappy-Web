@@ -6,12 +6,14 @@ import LandingPage from "./components/LandingPage.vue";
 import LoginPage from "./components/LoginPage.vue";
 import StatusPage from "./components/StatusPage.vue";
 import TutorialPage from "./components/TutorialPage.vue";
+import { applyPageSeo } from "./seo.js";
 import { initTheme } from "./theme.js";
 import "./styles.css";
 
 initTheme();
 
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
+applyPageSeo(path);
 
 const routes = {
   "/": LandingPage,

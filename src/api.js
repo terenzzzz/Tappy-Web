@@ -56,10 +56,12 @@ async function getJSON(path, settings = loadSettings()) {
 
 export async function fetchStatus() {
   const settings = loadSettings();
-  const health = await getJSON("/api/health", settings);
-  try {
-    const me = await getJSON("/api/v1/users/current", settings);
-    const summary = await getJSON("/api/v1/summary", settings);
+  const [health, me, summary] = await Promise.all([
+    getJSON("/api/health", settings),
+    getJSON("/api/v1/users/current", settings).catch(() => null),
+    getJSON("/api/v1/summary", settings).catch(() => null)
+  ]);
+  if (me && summary) {
     return {
       ok: true,
       service: health.service,
@@ -67,13 +69,12 @@ export async function fetchStatus() {
       day: summary.day,
       username: me.username || settings.username
     };
-  } catch {
-    return {
-      ok: health.ok,
-      service: health.service,
-      error: "服务器可达，但未登录或凭证无效"
-    };
   }
+  return {
+    ok: health.ok,
+    service: health.service,
+    error: "服务器可达，但未登录或凭证无效"
+  };
 }
 
 /** Probe public health + optional session for the status page. */
@@ -215,14 +216,6 @@ export function fetchHistory(from, to, deviceId) {
   params.set("to", to);
   withDevice(params, deviceId);
   return getJSON(`/api/history?${params}`);
-}
-
-export function fetchKeyHistory(keyCode, from, to, deviceId) {
-  const params = new URLSearchParams();
-  params.set("from", from);
-  params.set("to", to);
-  withDevice(params, deviceId);
-  return getJSON(`/api/key/${keyCode}/history?${params}`);
 }
 
 export function fetchMouse(day, deviceId) {

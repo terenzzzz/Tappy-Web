@@ -400,9 +400,11 @@ function tabForHash(hash) {
 const activeTab = ref(
   tabForHash(typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, ""))
 );
-const visibleFeatures = computed(() =>
-  features.filter((item) => item.group === activeTab.value)
-);
+function featureIndexInGroup(item) {
+  return features
+    .filter((feature) => feature.group === item.group)
+    .findIndex((feature) => feature.id === item.id);
+}
 const INTERACTIVE_FEATURES = ["devices", "filter", "export", "heatmap", "mouse-heatmap", "leaderboard"];
 
 const demoExportRanges = [
@@ -779,7 +781,6 @@ onMounted(() => {
   window.addEventListener("keydown", onMenuKeydown);
   window.addEventListener("resize", onMenuResize);
   void loadReleases();
-  document.title = "Tappy — 键盘与鼠标习惯分析";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
   window.addEventListener("resize", updateBannerZoom);
@@ -821,7 +822,6 @@ onUnmounted(() => {
     URL.revokeObjectURL(demoExportImageUrl.value);
     demoExportImageUrl.value = "";
   }
-  document.title = "Tappy";
 });
 </script>
 
@@ -830,7 +830,7 @@ onUnmounted(() => {
     <header class="landing-nav-shell" :class="{ 'is-scrolled': navScrolled, 'is-menu-open': menuOpen }">
       <div class="landing-nav">
         <a class="brand-row brand-link" href="/">
-          <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
+          <img class="brand-logo" src="/logo.png" width="28" height="28" alt="Tappy" />
           <span class="brand">Tappy</span>
         </a>
         <nav class="landing-nav-links" aria-label="页面导航">
@@ -908,14 +908,15 @@ onUnmounted(() => {
       </Transition>
     </header>
 
+    <main>
     <section class="landing-hero">
       <div class="landing-banner-glow" aria-hidden="true" />
       <div class="landing-hero-inner">
         <div class="landing-hero-copy">
-          <h1 class="landing-brand-mark landing-rise" style="--rise-delay: 0ms">Tappy</h1>
-          <p class="landing-headline landing-rise" style="--rise-delay: 80ms">
-            键盘与鼠标习惯分析
-          </p>
+          <h1 class="landing-hero-title landing-rise" style="--rise-delay: 0ms">
+            <span class="landing-brand-mark">Tappy</span>
+            <span class="landing-headline">键盘与鼠标习惯分析</span>
+          </h1>
           <p class="landing-sub landing-rise" style="--rise-delay: 160ms">
             多设备静默采集键盘与鼠标，<br />网页统一查看热力图、常用键与趋势。
           </p>
@@ -1129,6 +1130,10 @@ onUnmounted(() => {
     </section>
 
     <section id="features" class="landing-section">
+      <div class="landing-section-head" data-reveal>
+        <h2>功能一览</h2>
+        <p>键盘热力图、鼠标统计、多设备同步、导出报告与排行榜，都在同一块仪表盘里。</p>
+      </div>
       <div class="landing-feature-tabs" data-reveal>
         <div class="segmented" role="group" aria-label="功能分类">
           <button
@@ -1144,16 +1149,18 @@ onUnmounted(() => {
       </div>
       <div class="landing-feature-blocks">
         <article
-          v-for="(item, index) in visibleFeatures"
-          :id="item.id === 'leaderboard' ? 'leaderboard' : undefined"
+          v-for="item in features"
+          v-show="item.group === activeTab"
+          :id="item.id"
           :key="item.id"
           class="landing-feature-block"
+          :class="{ 'is-lead': featureIndexInGroup(item) === 0 }"
           data-reveal
-          :style="{ '--reveal-delay': `${index * 60}ms` }"
-          :data-flip="index % 2 === 1 ? 'yes' : 'no'"
+          :style="{ '--reveal-delay': `${featureIndexInGroup(item) * 60}ms` }"
+          :data-flip="featureIndexInGroup(item) % 2 === 1 ? 'yes' : 'no'"
         >
           <div class="landing-feature-copy">
-            <span class="landing-feature-index">{{ String(index + 1).padStart(2, "0") }}</span>
+            <span class="landing-feature-index">{{ String(featureIndexInGroup(item) + 1).padStart(2, "0") }}</span>
             <h3>{{ item.title }}</h3>
             <p>{{ item.body }}</p>
           </div>
@@ -1505,6 +1512,7 @@ onUnmounted(() => {
         </article>
       </div>
     </section>
+    </main>
 
     <SiteFooter />
 

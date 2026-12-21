@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { authorizeClient, humanizeError } from "../api.js";
 import { isLoggedIn, loadSettings, logout } from "../settings.js";
 import AuthPanel from "./AuthPanel.vue";
@@ -82,9 +82,6 @@ function relogin() {
   phase.value = "ready";
 }
 
-onMounted(() => {
-  document.title = "连接客户端 · Tappy";
-});
 </script>
 
 <template>
@@ -95,7 +92,7 @@ onMounted(() => {
   <div v-else class="auth-screen">
     <div class="auth-shell">
       <header class="auth-hero">
-        <img class="auth-logo" src="/logo.png" width="56" height="56" alt="" />
+        <img class="auth-logo" src="/logo.png" width="56" height="56" alt="Tappy" />
         <div class="auth-hero-copy">
           <p class="auth-kicker">Connect client</p>
           <h1 class="auth-brand">Tappy</h1>

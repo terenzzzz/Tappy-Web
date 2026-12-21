@@ -13,7 +13,6 @@ function handleSuccess() {
 }
 
 onMounted(() => {
-  document.title = "登录 · Tappy";
   if (isLoggedIn()) goDashboard();
 });
 </script>

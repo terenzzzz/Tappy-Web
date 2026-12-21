@@ -1,9 +1,90 @@
 <!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tappy</title>
+    <title>Tappy — 键盘热力图与键鼠习惯分析</title>
+    <meta
+      name="description"
+      content="Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。"
+    />
+    <meta name="robots" content="index,follow" />
+    <meta name="author" content="Tappy" />
+    <meta name="theme-color" content="#0071e3" />
+    <meta name="application-name" content="Tappy" />
+    <link rel="canonical" href="https://tappy.terenzzzz.cn/" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tappy" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="Tappy — 键盘热力图与键鼠习惯分析" />
+    <meta
+      property="og:description"
+      content="Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。"
+    />
+    <meta property="og:url" content="https://tappy.terenzzzz.cn/" />
+    <meta property="og:image" content="https://tappy.terenzzzz.cn/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tappy 键盘鼠标习惯一图看清" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tappy — 键盘热力图与键鼠习惯分析" />
+    <meta
+      name="twitter:description"
+      content="Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。"
+    />
+    <meta name="twitter:image" content="https://tappy.terenzzzz.cn/og.jpg" />
+    <script type="application/ld+json" data-seo-schema="true">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://tappy.terenzzzz.cn/#website",
+            "name": "Tappy",
+            "url": "https://tappy.terenzzzz.cn/",
+            "inLanguage": "zh-CN",
+            "description": "Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。",
+            "publisher": { "@id": "https://tappy.terenzzzz.cn/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://tappy.terenzzzz.cn/#organization",
+            "name": "Tappy",
+            "url": "https://tappy.terenzzzz.cn/",
+            "logo": "https://tappy.terenzzzz.cn/logo-512.png",
+            "sameAs": ["https://github.com/terenzzzz/Tappy"]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://tappy.terenzzzz.cn/#app",
+            "name": "Tappy",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "macOS, Windows",
+            "url": "https://tappy.terenzzzz.cn/",
+            "image": "https://tappy.terenzzzz.cn/og.jpg",
+            "description": "Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。",
+            "downloadUrl": "https://github.com/terenzzzz/Tappy/releases",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "CNY"
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://tappy.terenzzzz.cn/#webpage",
+            "url": "https://tappy.terenzzzz.cn/",
+            "name": "Tappy — 键盘热力图与键鼠习惯分析",
+            "description": "Tappy 记录键盘按键与鼠标操作，提供键盘热力图、常用键、组合键和鼠标点击统计。支持 macOS / Windows 多设备同步，网页查看趋势并导出报告。",
+            "inLanguage": "zh-CN",
+            "isPartOf": { "@id": "https://tappy.terenzzzz.cn/#website" },
+            "primaryImageOfPage": "https://tappy.terenzzzz.cn/og.jpg"
+          }
+        ]
+      }
+    </script>
     <script>
       try {
         var t = localStorage.getItem("tappy.theme");
@@ -12,14 +93,60 @@
         }
       } catch (e) {}
     </script>
-    <meta name="theme-color" content="#0071e3" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      .seo-fallback {
+        max-width: 720px;
+        margin: 72px auto;
+        padding: 0 24px 48px;
+        font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+        line-height: 1.65;
+        color: #1d1d1f;
+      }
+      .seo-fallback h1 {
+        margin: 0 0 12px;
+        font-size: 32px;
+        letter-spacing: -0.03em;
+      }
+      .seo-fallback h2 {
+        margin: 28px 0 8px;
+        font-size: 20px;
+      }
+      .seo-fallback a {
+        color: #0071e3;
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main class="seo-fallback">
+        <h1>Tappy — 键盘热力图与键鼠习惯分析</h1>
+        <p>
+          Tappy 在 macOS 与 Windows 上静默采集键盘按键和鼠标操作，并在网页仪表盘统一查看键盘热力图、常用键、组合键、鼠标点击、移动距离与每日趋势。同一账号可同步多台设备，也可按日期或设备筛选，并导出带水印的报告图片。
+        </p>
+        <h2>主要功能</h2>
+        <ul>
+          <li>键盘热力图：按使用次数为每个按键着色</li>
+          <li>最常用按键与组合键统计</li>
+          <li>鼠标热力图、点击、滚轮、侧键与移动距离</li>
+          <li>多设备同步，按日期或设备过滤</li>
+          <li>导出报告与自愿参与的排行榜</li>
+        </ul>
+        <p>
+          <a href="/guide">使用教程</a>
+          ·
+          <a href="/status">系统状态</a>
+          ·
+          <a href="https://github.com/terenzzzz/Tappy">GitHub</a>
+        </p>
+      </main>
+    </div>
+    <noscript>
+      <p>请启用 JavaScript 以使用完整的 Tappy 仪表盘与交互预览。</p>
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

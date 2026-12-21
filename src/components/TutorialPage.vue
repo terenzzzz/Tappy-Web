@@ -30,7 +30,7 @@ const steps = [
     title: "打开仪表盘",
     body: "回到网页查看热力图、常用键和趋势变化。",
     detail:
-      "可查看每日总按键、键盘热力图、最常用键、组合键和趋势。点选某个按键可看单键趋势；也可用日期切换查看历史。"
+      "可查看每日总按键、键盘热力图、最常用键、组合键和每日趋势。点选热力图上的按键可查看该键次数，点击空白处可取消；也可用日期切换查看历史。"
   }
 ];
 
@@ -116,14 +116,12 @@ function updateNavScrolled() {
 
 onMounted(() => {
   void loadReleases();
-  document.title = "使用教程 · Tappy";
   updateNavScrolled();
   window.addEventListener("scroll", updateNavScrolled, { passive: true });
 });
 
 onUnmounted(() => {
   window.removeEventListener("scroll", updateNavScrolled);
-  document.title = "Tappy";
 });
 </script>
 
@@ -133,8 +131,8 @@ onUnmounted(() => {
       <div class="topbar">
         <div class="topbar-brand">
           <a class="brand-row brand-link" href="/">
-            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="" />
-            <h1 class="brand">Tappy</h1>
+            <img class="brand-logo" src="/logo.png" width="28" height="28" alt="Tappy" />
+            <span class="brand">Tappy</span>
           </a>
         </div>
         <div class="topbar-actions">
@@ -147,7 +145,7 @@ onUnmounted(() => {
     <div class="app-main">
       <section class="guide-hero">
         <p class="status-eyebrow">使用教程</p>
-        <h2 class="guide-title">三步开始</h2>
+        <h1 class="guide-title">三步开始</h1>
       </section>
 
       <ol class="guide-steps">

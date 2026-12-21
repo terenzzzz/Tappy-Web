@@ -1,17 +1,16 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getKeyboardRows } from "../keyboardLayout.js";
 import { formatNumber } from "../api.js";
 import AnimatedNumber from "./AnimatedNumber.vue";
 
 const props = defineProps({
   counts: { type: Array, default: () => [] },
-  selectedCode: { type: Number, default: null },
   /** "macos" | "windows" | "linux" (or "" to use the layout default). */
   platform: { type: String, default: "" }
 });
 
-const emit = defineEmits(["select"]);
+const selectedCode = ref(null);
 
 function heatLevel(count, max) {
   if (count <= 0 || max <= 0) return 0;
@@ -26,15 +25,42 @@ const rows = computed(() => getKeyboardRows(props.platform));
 const map = computed(() => new Map(props.counts.map((c) => [c.keyCode, c.count])));
 const max = computed(() => props.counts.reduce((m, c) => Math.max(m, c.count), 0));
 const selectedCount = computed(() =>
-  props.selectedCode == null ? null : (map.value.get(props.selectedCode) ?? 0)
+  selectedCode.value == null ? 0 : (map.value.get(selectedCode.value) ?? 0)
 );
 const selectedLabel = computed(() => {
-  if (props.selectedCode == null) return null;
+  if (selectedCode.value == null) return "";
   return (
-    rows.value.flat().find((k) => k.code === props.selectedCode)?.label ??
-    props.counts.find((c) => c.keyCode === props.selectedCode)?.keyName ??
-    `Key ${props.selectedCode}`
+    rows.value.flat().find((k) => k.code === selectedCode.value)?.label ??
+    props.counts.find((c) => c.keyCode === selectedCode.value)?.keyName ??
+    `Key ${selectedCode.value}`
   );
+});
+
+watch(
+  () => props.platform,
+  () => {
+    selectedCode.value = null;
+  }
+);
+
+function selectKey(code) {
+  selectedCode.value = selectedCode.value === code ? null : code;
+}
+
+function clearOnBlankClick(event) {
+  if (selectedCode.value == null) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest(".key") || target.closest(".key-detail")) return;
+  selectedCode.value = null;
+}
+
+onMounted(() => {
+  document.addEventListener("click", clearOnBlankClick);
+});
+
+onUnmounted(() => {
+  document.removeEventListener("click", clearOnBlankClick);
 });
 </script>
 
@@ -57,7 +83,8 @@ const selectedLabel = computed(() => {
           ]"
           :style="{ '--w': key.width ?? 1 }"
           :title="`${key.label}: ${formatNumber(map.get(key.code) ?? 0)}`"
-          @click="emit('select', key.code)"
+          :aria-pressed="selectedCode === key.code"
+          @click="selectKey(key.code)"
         >
           {{ key.label }}
         </button>
@@ -68,7 +95,7 @@ const selectedLabel = computed(() => {
         已选 <strong>{{ selectedLabel }}</strong>
       </span>
       <span>
-        今日 <strong><AnimatedNumber :value="selectedCount ?? 0" /></strong> 次
+        <strong><AnimatedNumber :value="selectedCount" /></strong> 次
       </span>
     </div>
   </div>
